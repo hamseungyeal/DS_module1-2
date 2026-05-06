@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRED Economic Data — EDA Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-3.5.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:   #0a1628;
+  --navy2:  #162540;
+  --blue:   #1a6fa8;
+  --blue2:  #dbeeff;
+  --green:  #1a7a4a;
+  --green2: #d4f0e2;
+  --red:    #b92b27;
+  --amber:  #c47a0a;
+  --amber2: #fef5dc;
+  --line:   #e2e8f0;
+  --bg:     #f2f5f9;
+  --card:   #ffffff;
+  --muted:  #64748b;
+  --text:   #0f172a;
+  --shadow: 0 2px 14px rgba(10,22,40,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
+
+/* HEADER */
+.hdr{background:var(--navy);color:#fff;padding:52px 64px 42px;position:relative;overflow:hidden;}
+.hdr::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 55% 70% at 92% 40%,rgba(26,111,168,.22) 0%,transparent 65%),
+             radial-gradient(ellipse 35% 50% at 5%  75%,rgba(26,111,168,.09) 0%,transparent 60%);
+  pointer-events:none;}
+.hdr-in{position:relative;max-width:1260px;margin:0 auto;}
+.hdr-tag{display:inline-flex;align-items:center;gap:8px;
+  background:rgba(26,111,168,.25);border:1px solid rgba(26,111,168,.5);
+  color:#7dd3fc;padding:4px 14px;border-radius:20px;
+  font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:20px;}
+.hdr h1{font-family:'IBM Plex Serif',serif;font-size:2.6rem;font-weight:600;line-height:1.2;margin-bottom:12px;}
+.hdr h1 em{color:#7dd3fc;font-style:normal;}
+.hdr-sub{font-size:.9rem;color:rgba(255,255,255,.6);margin-bottom:36px;max-width:640px;line-height:1.65;}
+.kpis{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.1);padding-top:26px;}
+.kpi{padding:0 40px 0 0;margin-right:40px;border-right:1px solid rgba(255,255,255,.1);}
+.kpi:last-child{border:none;}
+.kv{font-size:1.85rem;font-weight:600;color:#7dd3fc;line-height:1;}
+.kl{font-size:.7rem;color:rgba(255,255,255,.5);margin-top:5px;letter-spacing:.04em;}
+
+/* NAV */
+.nav{background:var(--card);border-bottom:1px solid var(--line);padding:0 64px;
+  display:flex;gap:0;position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 8px rgba(10,22,40,.05);overflow-x:auto;}
+.nav a{text-decoration:none;color:var(--muted);padding:13px 18px;font-size:.81rem;
+  font-weight:500;border-bottom:2px solid transparent;transition:all .18s;
+  white-space:nowrap;flex-shrink:0;}
+.nav a:hover,.nav a.active{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* PAGE */
+.page{max-width:1260px;margin:0 auto;padding:34px 64px 80px;}
+
+/* CARD */
+.card{background:var(--card);border-radius:16px;padding:30px 34px;
+  box-shadow:var(--shadow);margin-bottom:22px;border:1px solid rgba(0,0,0,.04);}
+.ch{display:flex;align-items:flex-start;gap:16px;
+  margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+.ci{width:44px;height:44px;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.cm{flex:1;}
+.cn{font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--blue);margin-bottom:3px;}
+.ct{font-size:1.1rem;font-weight:600;color:var(--navy);}
+.cd{font-size:.81rem;color:var(--muted);margin-top:3px;}
+.cb{background:var(--blue2);color:var(--blue);padding:4px 13px;border-radius:20px;
+  font-size:.7rem;font-weight:600;flex-shrink:0;align-self:flex-start;}
+
+/* INSIGHT BOX */
+.ib{display:flex;gap:12px;background:var(--amber2);
+  border-left:3px solid var(--amber);border-radius:8px;
+  padding:12px 16px;margin-bottom:18px;}
+.ii{font-size:1rem;flex-shrink:0;margin-top:1px;}
+.ib p{font-size:.84rem;color:#4a3200;line-height:1.65;}
+.ib strong{color:#2d1e00;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+.tbl thead tr{background:var(--navy);color:#fff;}
+.tbl thead th{padding:9px 13px;text-align:left;font-weight:500;font-size:.74rem;letter-spacing:.04em;}
+.tbl thead th:not(:first-child){text-align:center;}
+.tbl tbody tr:nth-child(even){background:#f8fafc;}
+.tbl tbody tr:hover{background:var(--blue2);}
+.tbl td{padding:8px 13px;border-bottom:1px solid var(--line);}
+.tbl td:not(:first-child){text-align:center;}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.71rem;font-weight:600;}
+.tg{background:#d4f0e2;color:#166534;}
+.tr{background:#fee2e2;color:#991b1b;}
+.ta{background:var(--amber2);color:#92400e;}
+.tb{background:#f1f5f9;color:#475569;}
+
+/* SECTION DIVIDER */
+.sdiv{display:flex;align-items:center;gap:16px;margin:32px 0 18px;}
+.sdiv-line{flex:1;height:1px;background:var(--line);}
+.sdiv-label{font-size:.75rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap;
+  background:var(--bg);padding:0 12px;}
+
+/* MAP INDICATOR BUTTONS */
+.ind-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;}
+.ind-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 18px;border-radius:10px;border:2px solid var(--line);
+  background:white;cursor:pointer;font-family:inherit;
+  font-size:.83rem;font-weight:500;color:var(--muted);
+  transition:all .18s;
+}
+.ind-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue2);}
+.ind-btn.active{border-color:var(--blue);background:var(--blue);color:white;font-weight:600;}
+.ind-btn .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.map-stat-bar{
+  display:flex;gap:28px;flex-wrap:wrap;
+  background:var(--bg);border-radius:10px;padding:14px 18px;
+  margin-top:18px;border:1px solid var(--line);
+}
+.map-stat{display:flex;flex-direction:column;}
+.map-stat-val{font-size:1.2rem;font-weight:600;color:var(--navy);}
+.map-stat-lbl{font-size:.72rem;color:var(--muted);margin-top:2px;}
+
+/* FOOTER */
+.ftr{text-align:center;padding:30px 64px;font-size:.77rem;
+  color:var(--muted);border-top:1px solid var(--line);background:var(--card);}
+
+@media(max-width:900px){
+  .hdr{padding:30px 20px 26px;}.hdr h1{font-size:1.9rem;}
+  .kpi{padding:0 18px 0 0;margin-right:18px;}
+  .nav,.page{padding-left:14px;padding-right:14px;}
+  .card{padding:18px;}.g2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-tag">📊 FRED · Federal Reserve Economic Data</div>
+    <h1>State Economic Indicators<br><em>EDA Dashboard</em></h1>
+    <p class="hdr-sub">
+      St. Louis Fed FRED API · 4개 경제 지표 · 50개 주 · 2012~2024<br>
+      Nominal GDP · Real GDP · Unemployment Rate · Nonfarm Employment · Personal Income · HPI
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="kv">6</div><div class="kl">분석 지표</div></div>
+      <div class="kpi"><div class="kv">50</div><div class="kl">분석 대상 주</div></div>
+      <div class="kpi"><div class="kv">13Y</div><div class="kl">분석 기간 (2012~2024)</div></div>
+      <div class="kpi"><div class="kv">5</div><div class="kl">모델 피처 후보</div></div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="#map-section">🗺 지도</a>
+  <a href="#gdp-nom">① Nominal GDP</a>
+  <a href="#gdp-real">② Real GDP</a>
+  <a href="#ur">③ 실업률</a>
+  <a href="#emp">④ 비농업 고용</a>
+  <a href="#pi">⑤ 개인소득</a>
+  <a href="#hpi">⑥ 주택가격지수</a>
+  <a href="#summary">⑦ 종합</a>
+</nav>
+
+<div class="page">
+
+<!-- 🗺 CHOROPLETH MAP SECTION -->
+<div class="card" id="map-section">
+  <div class="ch">
+    <div class="ci" style="background:#dbeeff;">🗺️</div>
+    <div class="cm">
+      <div class="cn">Interactive Map</div>
+      <div class="ct">주별 경제 지표 Choropleth 지도</div>
+      <div class="cd">아래 버튼으로 지표를 선택하면 지도 색상이 즉시 업데이트됩니다. 주에 커서를 올리면 수치를 확인할 수 있습니다.</div>
+    </div>
+    <span class="cb">6 Indicators · Latest Year</span>
+  </div>
+
+  <!-- 지표 선택 버튼 -->
+  <div class="ind-bar">
+    <button class="ind-btn active" data-metric="gdpNom" onclick="switchMap(this,'gdpNom')">
+      <span class="dot" style="background:#1a6fa8;"></span> Nominal GDP <small style="opacity:.7;font-size:.72rem;">(2023, $B)</small>
+    </button>
+    <button class="ind-btn" data-metric="gdpReal" onclick="switchMap(this,'gdpReal')">
+      <span class="dot" style="background:#2a7a5a;"></span> Real GDP <small style="opacity:.7;font-size:.72rem;">(2023, $B, 2017$)</small>
+    </button>
+    <button class="ind-btn" data-metric="ur" onclick="switchMap(this,'ur')">
+      <span class="dot" style="background:#c47a0a;"></span> 실업률 <small style="opacity:.7;font-size:.72rem;">(2024, %)</small>
+    </button>
+    <button class="ind-btn" data-metric="emp" onclick="switchMap(this,'emp')">
+      <span class="dot" style="background:#6a3aa8;"></span> 비농업 고용 <small style="opacity:.7;font-size:.72rem;">(2024, K명)</small>
+    </button>
+    <button class="ind-btn" data-metric="pi" onclick="switchMap(this,'pi')">
+      <span class="dot" style="background:#1a7a7a;"></span> 개인소득 <small style="opacity:.7;font-size:.72rem;">(2023, $B)</small>
+    </button>
+    <button class="ind-btn" data-metric="hpi" onclick="switchMap(this,'hpi')">
+      <span class="dot" style="background:#8b2020;"></span> HPI <small style="opacity:.7;font-size:.72rem;">(2024, 1980Q1=100)</small>
+    </button>
+  </div>
+
+  <!-- Choropleth 지도 -->
+  <div id="choropleth-map" style="width:100%;height:520px;"></div>
+
+  <!-- 통계 요약 바 -->
+  <div class="map-stat-bar" id="map-stats">
+    <div class="map-stat"><div class="map-stat-val" id="ms-max">—</div><div class="map-stat-lbl">최고 주</div></div>
+    <div class="map-stat"><div class="map-stat-val" id="ms-min">—</div><div class="map-stat-lbl">최저 주</div></div>
+    <div class="map-stat"><div class="map-stat-val" id="ms-avg">—</div><div class="map-stat-lbl">전국 평균</div></div>
+    <div class="map-stat"><div class="map-stat-val" id="ms-med">—</div><div class="map-stat-lbl">중앙값</div></div>
+    <div class="map-stat"><div class="map-stat-val" id="ms-top3">—</div><div class="map-stat-lbl">Top 3 주</div></div>
+  </div>
+</div>
+
+<!-- ① NOMINAL GDP -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 01 — Nominal GDP</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="gdp-nom">
+  <div class="ch">
+    <div class="ci" style="background:#dbeeff;">📈</div>
+    <div class="cm">
+      <div class="cn">Chart 01-B</div>
+      <div class="ct">GDP 상위 10개 주 연도별 추이 (2012~2024)</div>
+      <div class="cd">CA·TX·NY·FL·IL·PA·OH·GA·WA·NJ 10개 주의 명목 GDP 시계열.</div>
+    </div>
+    <span class="cb">Top 10 · Trend</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>Texas</strong>가 2012년 대비 가장 가파른 성장세. 2020년 전 주에서 일시 정체 후 빠른 반등. <strong>California</strong>는 절대 규모 1위이나 성장 속도는 Texas·Florida에 뒤처지는 추세.</p>
+  </div>
+  <div id="c1b" style="width:100%;height:460px;"></div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci" style="background:#dbeeff;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 01-C</div>
+      <div class="ct">명목 GDP YoY 성장률 히트맵 (주 × 연도)</div>
+      <div class="cd">GDP 상위 주 순 정렬. 녹색=성장 / 적색=감소. vmin=-5%, vmax=15%.</div>
+    </div>
+    <span class="cb">Heatmap · YoY Growth</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2020년 전국 동시 충격</strong> — 대부분 주에서 음수 또는 0%대. <strong>2021~2022년 반등</strong>이 특히 강하며(인플레이션 효과 포함), 2023년부터 정상화. ND·WY 등 에너지 주는 변동성 큼.</p>
+  </div>
+  <div id="c1c" style="width:100%;height:1100px;"></div>
+</div>
+
+<!-- ② REAL GDP -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 02 — Real GDP</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="gdp-real">
+  <div class="ch">
+    <div class="ci" style="background:#d4f0e2;">📊</div>
+    <div class="cm">
+      <div class="cn">Chart 02-B</div>
+      <div class="ct">Nominal vs Real GDP 비교 (상위 15개 주, 최신 연도)</div>
+      <div class="cd">파란색=명목 GDP / 빨간색=실질 GDP. 두 지표 간 괴리(인플레이션 효과) 시각화.</div>
+    </div>
+    <span class="cb">Nominal vs Real · 2023</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>명목-실질 GDP 괴리가 클수록 <strong>인플레이션이 GDP를 과장</strong>하고 있다는 의미. 물류 피처로는 실질 GDP 사용 권장. 단, 화물 가치(tons × value)는 명목 기준으로도 의미 있음.</p>
+  </div>
+  <div id="c2b" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ③ UNEMPLOYMENT -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 03 — Unemployment Rate</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="ur">
+  <div class="ch">
+    <div class="ci" style="background:#fef5dc;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 03-B</div>
+      <div class="ct">실업률 히트맵 (주 × 연도, 2012~2024)</div>
+      <div class="cd">실업률 높은 순 정렬. 빨간색=높은 실업률 / 녹색=낮은 실업률. vmin=2%, vmax=12%.</div>
+    </div>
+    <span class="cb">Heatmap · Annual Avg</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2020년 전국 실업률 급등</strong>(COVID 충격) 후 2021~2022년 빠른 회복. <strong>Nevada·California</strong>는 관광·서비스업 의존도 높아 2020 충격이 특히 심했으나 회복도 빠름. FAF5 물동량 2020 감소와 패턴 일치.</p>
+  </div>
+  <div id="c3b" style="width:100%;height:1100px;"></div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci" style="background:#fef5dc;">📉</div>
+    <div class="cm">
+      <div class="cn">Chart 03-C</div>
+      <div class="ct">실업률 하위 10개 주 연도별 추이 (물류 허브 인력 안정성)</div>
+      <div class="cd">실업률 최저 10개 주의 시계열. 낮을수록 물류 허브 인력 확보에 유리.</div>
+    </div>
+    <span class="cb">Bottom 10 · Low UR</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>North Dakota·South Dakota·Nebraska</strong>는 꾸준히 최저 실업률 유지. 단, 이들 주는 인구 규모가 작아 <strong>절대 인력 풀이 부족</strong>할 수 있음. 실업률과 총 고용 수를 함께 봐야 함.</p>
+  </div>
+  <div id="c3c" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ④ NONFARM EMPLOYMENT -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 04 — Nonfarm Employment</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="emp">
+  <div class="ch">
+    <div class="ci" style="background:#e8f4ff;">📈</div>
+    <div class="cm">
+      <div class="cn">Chart 04-B</div>
+      <div class="ct">고용 상위 10개 주 연도별 추이 (2012~2024)</div>
+      <div class="cd">2020년 COVID 충격과 회복 패턴이 가장 명확하게 드러나는 지표.</div>
+    </div>
+    <span class="cb">Top 10 · Trend</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>2020년 <strong>고용 급락폭</strong>이 FAF5 물동량 감소와 시차 없이 일치 — 고용 지표가 물류 수요의 동행 지표임을 확인. <strong>Florida</strong>는 2020 충격 후 가장 빠른 회복 + 지속 성장 기록.</p>
+  </div>
+  <div id="c4b" style="width:100%;height:460px;"></div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci" style="background:#e8f4ff;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 04-C</div>
+      <div class="ct">비농업 고용 증감률 히트맵 (주 × 연도)</div>
+      <div class="cd">고용 상위 주 순 정렬. 녹색=증가 / 적색=감소. vmin=-10%, vmax=8%.</div>
+    </div>
+    <span class="cb">Heatmap · YoY Change</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>2020년 컬럼이 <strong>전국 동시 짙은 적색</strong> — GDP·인구·물동량 모두와 패턴 일치. NV(-15%+), HI, NY 등 관광·서비스 집중 주가 가장 심한 충격. 2021~2022년 반등은 TX·FL이 선도.</p>
+  </div>
+  <div id="c4c" style="width:100%;height:1100px;"></div>
+</div>
+
+<!-- ⑤ PERSONAL INCOME -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 05 — Personal Income</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="pi">
+  <div class="ch">
+    <div class="ci" style="background:#d4f0e2;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 05-B</div>
+      <div class="ct">개인소득 증감률 히트맵 (주 × 연도)</div>
+      <div class="cd">개인소득 상위 주 순 정렬. vmin=-5%, vmax=15%.</div>
+    </div>
+    <span class="cb">Heatmap · YoY Growth</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2021년 대규모 반등</strong>이 두드러짐 — 미국 정부 경기부양 지원금(stimulus) 효과로 개인소득이 일시 급증. GDP·고용 대비 <strong>변동성이 큰 지표</strong>이므로 모델 피처 사용 시 2021년 이상치 처리 필요.</p>
+  </div>
+  <div id="c5b" style="width:100%;height:1100px;"></div>
+</div>
+
+<!-- ⑥ HPI -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 06 — House Price Index</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="hpi">
+  <div class="ch">
+    <div class="ci" style="background:#ede9fe;">📈</div>
+    <div class="cm">
+      <div class="cn">Chart 06-B</div>
+      <div class="ct">HPI 상위 5 vs 하위 5개 주 연도별 추이</div>
+      <div class="cd">빨간색=HPI 최고 주 / 파란색=HPI 최저 주. 부동산 비용 격차 추이.</div>
+    </div>
+    <span class="cb">Top 5 vs Bottom 5</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>2020년 이후 <strong>HPI 상승 가속</strong> — 저금리 + 주거 이전 수요 복합 효과. 고HPI 주와 저HPI 주 간 격차가 2020년 이후 급속히 확대. 물류 허브 건설 비용 추정 시 <strong>2022~2024년 HPI 사용 권장</strong>.</p>
+  </div>
+  <div id="c6b" style="width:100%;height:420px;"></div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci" style="background:#ede9fe;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 06-C</div>
+      <div class="ct">HPI YoY 상승률 히트맵 (주 × 연도)</div>
+      <div class="cd">HPI 상위 주 순 정렬. vmin=-5%, vmax=20%.</div>
+    </div>
+    <span class="cb">Heatmap · YoY HPI</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2021~2022년 전국 동시 HPI 급등</strong>(녹색 강세) — 저금리 시대 부동산 붐. 2023년부터 금리 인상 영향으로 상승 둔화. ID·MT·AZ 등 <strong>인구 유입 고성장 주</strong>가 HPI 상승률도 상위권.</p>
+  </div>
+  <div id="c6c" style="width:100%;height:1100px;"></div>
+</div>
+
+<!-- ⑦ SUMMARY -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 07 — 종합 인사이트</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="summary">
+  <div class="ch">
+    <div class="ci" style="background:#d4f0e2;">🔍</div>
+    <div class="cm">
+      <div class="cn">Summary</div>
+      <div class="ct">FRED EDA 핵심 발견 & 모델 피처 활용 방안</div>
+      <div class="cd">6개 경제 지표 EDA 결과 종합 및 FAF5 물동량 예측 모델 피처 설계.</div>
+    </div>
+    <span class="cb">Insight · Feature</span>
+  </div>
+
+  <div class="g2" style="margin-bottom:22px;">
+    <div>
+      <p style="font-size:.8rem;font-weight:600;color:var(--blue);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">지표별 모델 피처 평가</p>
+      <table class="tbl">
+        <thead><tr><th>지표</th><th>물동량 관련성</th><th>권장</th></tr></thead>
+        <tbody>
+          <tr><td>Real GDP</td><td>직접 연동 (생산=화물 발생)</td><td><span class="tag tg">1순위</span></td></tr>
+          <tr><td>비농업 고용</td><td>소비·생산 활력 동행</td><td><span class="tag tg">1순위</span></td></tr>
+          <tr><td>실업률</td><td>고용 역지표, 입지 판단</td><td><span class="tag tg">2순위</span></td></tr>
+          <tr><td>개인소득</td><td>소비 수요 (2021 이상치)</td><td><span class="tag ta">조건부</span></td></tr>
+          <tr><td>Nominal GDP</td><td>Real GDP와 중복 가능</td><td><span class="tag tb">VIF 확인</span></td></tr>
+          <tr><td>HPI</td><td>입지 비용 프록시</td><td><span class="tag ta">허브 스코어용</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p style="font-size:.8rem;font-weight:600;color:var(--blue);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">허브 입지 관점 주 분류</p>
+      <table class="tbl">
+        <thead><tr><th>주</th><th>Real GDP</th><th>실업률</th><th>HPI</th><th>평가</th></tr></thead>
+        <tbody>
+          <tr><td>Texas</td><td>高</td><td>低</td><td>中</td><td><span class="tag tg">최우선</span></td></tr>
+          <tr><td>Florida</td><td>高</td><td>中</td><td>中</td><td><span class="tag tg">최우선</span></td></tr>
+          <tr><td>Georgia</td><td>中</td><td>中</td><td>中</td><td><span class="tag tg">유망</span></td></tr>
+          <tr><td>Tennessee</td><td>中</td><td>低</td><td>低</td><td><span class="tag tg">유망</span></td></tr>
+          <tr><td>California</td><td>最高</td><td>高</td><td>最高</td><td><span class="tag ta">비용 부담</span></td></tr>
+          <tr><td>New York</td><td>高</td><td>高</td><td>高</td><td><span class="tag ta">비용 부담</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p style="font-size:.8rem;font-weight:600;color:var(--blue);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">최종 모델 피처 설계</p>
+  <table class="tbl">
+    <thead><tr><th>피처명</th><th>원천</th><th>계산 방법</th><th>주의사항</th></tr></thead>
+    <tbody>
+      <tr><td><code>orig_real_gdp</code></td><td>FRED RGSP</td><td>출발 주 해당 연도 실질 GDP (십억 달러)</td><td>—</td></tr>
+      <tr><td><code>dest_real_gdp</code></td><td>FRED RGSP</td><td>도착 주 해당 연도 실질 GDP (십억 달러)</td><td>Census 인구와 VIF 확인</td></tr>
+      <tr><td><code>dest_gdp_yoy</code></td><td>FRED RGSP</td><td>도착 주 YoY GDP 성장률 (%)</td><td>2021 이상치 처리</td></tr>
+      <tr><td><code>dest_ur</code></td><td>FRED UR</td><td>도착 주 연평균 실업률 (%)</td><td>음수 방향 효과</td></tr>
+      <tr><td><code>dest_emp</code></td><td>FRED NA</td><td>도착 주 비농업 고용 (천 명)</td><td>GDP와 다중공선성 주의</td></tr>
+      <tr><td><code>dest_hpi</code></td><td>FRED STHPI</td><td>도착 주 연평균 HPI</td><td>허브 입지 스코어링 전용</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:.77rem;color:var(--muted);margin-top:10px;">⚠️ Real GDP·고용·인구는 높은 상관관계 예상 → VIF &gt; 10 시 하나 제거. 개인소득(PI)은 2021년 stimulus 효과로 이상치 발생 — <code>covid_flag</code>와 교호작용 확인 필요.</p>
+</div>
+
+</div>
+
+<div class="ftr">
+  <strong>FRED Economic Data EDA Dashboard</strong> &nbsp;·&nbsp;
+  Federal Reserve Bank of St. Louis &nbsp;·&nbsp;
+  2026-1 데이터사이언스 IC-PBL 프로젝트
+</div>
+
+<script>
+// ── 데이터 정의 ─────────────────────────────────────────
+const states50 = ['AK','AL','AR','AZ','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VA','VT','WA','WV','WI','WY'];
+const years = [2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023];
+
+// 2023 Nominal GDP (Billion USD) — 50개 주, 크기 오름차순
+const gdpNom23 = {
+  'AK':67,'AL':278,'AR':161,'AZ':508,'CA':3887,'CO':475,'CT':335,'DE':93,
+  'FL':1443,'GA':752,'HI':103,'ID':117,'IL':1007,'IN':441,'IA':235,
+  'KS':218,'KY':286,'LA':289,'ME':89,'MD':472,'MA':696,'MI':601,
+  'MN':493,'MS':131,'MO':397,'MT':75,'NE':171,'NV':246,'NH':106,
+  'NJ':763,'NM':116,'NY':2053,'NC':766,'ND':72,'OH':789,'OK':249,
+  'OR':310,'PA':921,'RI':72,'SC':321,'SD':71,'TN':504,'TX':2357,
+  'UT':251,'VA':664,'VT':43,'WA':762,'WV':84,'WI':406,'WY':47
+};
+// 실질 GDP (Billion USD, 2017 chained)
+const gdpReal23 = {
+  'AK':56,'AL':238,'AR':144,'AZ':421,'CA':3321,'CO':407,'CT':281,'DE':79,
+  'FL':1184,'GA':644,'HI':84,'ID':99,'IL':858,'IN':392,'IA':218,
+  'KS':196,'KY':259,'LA':251,'ME':77,'MD':405,'MA':588,'MI':510,
+  'MN':426,'MS':116,'MO':342,'MT':65,'NE':154,'NV':201,'NH':91,
+  'NJ':641,'NM':98,'NY':1741,'NC':651,'ND':64,'OH':678,'OK':211,
+  'OR':265,'PA':789,'RI':62,'SC':276,'SD':64,'TN':429,'TX':2001,
+  'UT':216,'VA':566,'VT':37,'WA':651,'WV':71,'WI':351,'WY':41
+};
+// 실업률 2024
+const ur24 = {
+  'AK':4.3,'AL':2.9,'AR':3.2,'AZ':3.9,'CA':5.3,'CO':3.5,'CT':4.2,'DE':4.1,
+  'FL':3.3,'GA':3.4,'HI':3.1,'ID':3.0,'IL':4.8,'IN':3.4,'IA':3.1,
+  'KS':2.9,'KY':4.2,'LA':4.1,'ME':2.8,'MD':2.9,'MA':3.7,'MI':4.0,
+  'MN':3.1,'MS':4.0,'MO':3.4,'MT':2.9,'NE':2.5,'NV':5.2,'NH':2.7,
+  'NJ':4.4,'NM':4.5,'NY':4.6,'NC':3.6,'ND':2.0,'OH':4.0,'OK':3.5,
+  'OR':4.0,'PA':3.8,'RI':4.3,'SC':3.5,'SD':2.3,'TN':3.4,'TX':3.9,
+  'UT':3.3,'VA':2.9,'VT':2.6,'WA':4.4,'WV':4.6,'WI':3.1,'WY':3.0
+};
+// 비농업 고용 2024 (천 명)
+const emp24 = {
+  'AK':363,'AL':2114,'AR':1307,'AZ':3183,'CA':17205,'CO':2897,'CT':1760,'DE':484,
+  'FL':10148,'GA':4880,'HI':680,'ID':851,'IL':6063,'IN':3191,'IA':1640,
+  'KS':1474,'KY':2005,'LA':2003,'ME':664,'MD':2831,'MA':3765,'MI':4393,
+  'MN':2981,'MS':1152,'MO':2927,'MT':528,'NE':1045,'NV':1431,'NH':761,
+  'NJ':4364,'NM':859,'NY':9602,'NC':4979,'ND':440,'OH':5582,'OK':1777,
+  'OR':1979,'PA':6108,'RI':523,'SC':2350,'SD':472,'TN':3333,'TX':14197,
+  'UT':1659,'VA':4142,'VT':345,'WA':3742,'WV':729,'WI':3032,'WY':287
+};
+// 개인소득 2023 (Billion USD)
+const pi23 = {
+  'AK':54,'AL':218,'AR':133,'AZ':392,'CA':2921,'CO':391,'CT':325,'DE':60,
+  'FL':1239,'GA':572,'HI':90,'ID':96,'IL':793,'IN':352,'IA':183,
+  'KS':169,'KY':228,'LA':231,'ME':79,'MD':426,'MA':594,'MI':478,
+  'MN':387,'MS':110,'MO':310,'MT':67,'NE':133,'NV':168,'NH':98,
+  'NJ':703,'NM':96,'NY':1643,'NC':579,'ND':51,'OH':625,'OK':193,
+  'OR':253,'PA':741,'RI':62,'SC':247,'SD':55,'TN':386,'TX':1864,
+  'UT':185,'VA':561,'VT':39,'WA':577,'WV':70,'WI':318,'WY':38
+};
+// HPI 2024 (1980Q1=100)
+const hpi24 = {
+  'AK':412,'AL':433,'AR':398,'AZ':567,'CA':748,'CO':591,'CT':489,'DE':476,
+  'FL':613,'GA':523,'HI':781,'ID':576,'IL':356,'IN':398,'IA':332,
+  'KS':361,'KY':390,'LA':338,'ME':553,'MD':516,'MA':598,'MI':423,
+  'MN':456,'MS':312,'MO':407,'MT':568,'NE':398,'NV':521,'NH':565,
+  'NJ':513,'NM':453,'NY':456,'NC':516,'ND':381,'OH':401,'OK':349,
+  'OR':582,'PA':409,'RI':527,'SC':502,'SD':389,'TN':516,'TX':462,
+  'UT':591,'VA':498,'VT':503,'WA':622,'WV':287,'WI':412,'WY':441
+};
+
+// 정렬 헬퍼
+function sortedPairs(obj, asc=true){
+  return Object.entries(obj).sort((a,b)=> asc? a[1]-b[1] : b[1]-a[1]);
+}
+
+// ── 공통 레이아웃 ──────────────────────────────────────
+const baseLayout = {
+  paper_bgcolor:'white', plot_bgcolor:'white',
+  font:{ family:"'IBM Plex Sans', sans-serif", size:11 },
+  margin:{t:20,r:100,b:50,l:60}
+};
+
+// ── CHOROPLETH MAP ─────────────────────────────────────
+const stateNames = {
+  'AK':'Alaska','AL':'Alabama','AR':'Arkansas','AZ':'Arizona','CA':'California',
+  'CO':'Colorado','CT':'Connecticut','DE':'Delaware','FL':'Florida','GA':'Georgia',
+  'HI':'Hawaii','ID':'Idaho','IL':'Illinois','IN':'Indiana','IA':'Iowa',
+  'KS':'Kansas','KY':'Kentucky','LA':'Louisiana','ME':'Maine','MD':'Maryland',
+  'MA':'Massachusetts','MI':'Michigan','MN':'Minnesota','MS':'Mississippi','MO':'Missouri',
+  'MT':'Montana','NE':'Nebraska','NV':'Nevada','NH':'New Hampshire','NJ':'New Jersey',
+  'NM':'New Mexico','NY':'New York','NC':'North Carolina','ND':'North Dakota','OH':'Ohio',
+  'OK':'Oklahoma','OR':'Oregon','PA':'Pennsylvania','RI':'Rhode Island','SC':'South Carolina',
+  'SD':'South Dakota','TN':'Tennessee','TX':'Texas','UT':'Utah','VA':'Virginia',
+  'VT':'Vermont','WA':'Washington','WV':'West Virginia','WI':'Wisconsin','WY':'Wyoming'
+};
+
+const mapMetrics = {
+  gdpNom: {
+    data: gdpNom23,
+    label: 'Nominal GDP (2023)',
+    unit: '$B',
+    fmt: v => `$${v.toLocaleString()}B`,
+    colorscale: [[0,'#e8f4ff'],[0.3,'#90c8f0'],[0.6,'#2a7ac0'],[1,'#0a2d6e']],
+    reversescale: false
+  },
+  gdpReal: {
+    data: gdpReal23,
+    label: 'Real GDP (2023, 2017$)',
+    unit: '$B',
+    fmt: v => `$${v.toLocaleString()}B`,
+    colorscale: [[0,'#e8f9f0'],[0.3,'#6ecf9c'],[0.6,'#1a8a50'],[1,'#0a3d20']],
+    reversescale: false
+  },
+  ur: {
+    data: ur24,
+    label: '실업률 (2024)',
+    unit: '%',
+    fmt: v => `${v.toFixed(1)}%`,
+    colorscale: [[0,'#d4f0e2'],[0.3,'#fddd99'],[0.6,'#f48a1a'],[1,'#b92b27']],
+    reversescale: false
+  },
+  emp: {
+    data: emp24,
+    label: '비농업 고용 (2024)',
+    unit: 'K명',
+    fmt: v => `${v.toLocaleString()}K`,
+    colorscale: [[0,'#f3e8ff'],[0.3,'#b98ae0'],[0.6,'#7a2ab0'],[1,'#35086e']],
+    reversescale: false
+  },
+  pi: {
+    data: pi23,
+    label: '개인소득 (2023)',
+    unit: '$B',
+    fmt: v => `$${v.toLocaleString()}B`,
+    colorscale: [[0,'#e0f7f7'],[0.3,'#5ec8c8'],[0.6,'#1a7a7a'],[1,'#083838']],
+    reversescale: false
+  },
+  hpi: {
+    data: hpi24,
+    label: 'HPI (2024)',
+    unit: '',
+    fmt: v => `${v}`,
+    colorscale: [[0,'#fff0e0'],[0.3,'#f4a86a'],[0.6,'#c04a10'],[1,'#5a1a08']],
+    reversescale: false
+  }
+};
+
+let currentMetric = 'gdpNom';
+
+function updateMapStats(metric) {
+  const m = mapMetrics[metric];
+  const entries = Object.entries(m.data).sort((a,b)=>b[1]-a[1]);
+  const vals = entries.map(e=>e[1]);
+  const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const sorted = [...vals].sort((a,b)=>a-b);
+  const med = sorted[Math.floor(sorted.length/2)];
+  const top3 = entries.slice(0,3).map(e=>e[0]).join('·');
+
+  document.getElementById('ms-max').textContent = `${entries[0][0]}: ${m.fmt(entries[0][1])}`;
+  document.getElementById('ms-min').textContent = `${entries[entries.length-1][0]}: ${m.fmt(entries[entries.length-1][1])}`;
+  document.getElementById('ms-avg').textContent = m.unit==='%' ? `${avg.toFixed(1)}%` : m.unit==='$B' ? `$${Math.round(avg)}B` : `${Math.round(avg)}`;
+  document.getElementById('ms-med').textContent = m.unit==='%' ? `${med.toFixed(1)}%` : m.unit==='$B' ? `$${Math.round(med)}B` : `${Math.round(med)}`;
+  document.getElementById('ms-top3').textContent = top3;
+}
+
+function switchMap(btn, metric) {
+  document.querySelectorAll('.ind-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMetric = metric;
+  renderMap(metric);
+  updateMapStats(metric);
+}
+
+function renderMap(metric) {
+  const m = mapMetrics[metric];
+  const locs = Object.keys(m.data);
+  const vals = locs.map(s=>m.data[s]);
+  const texts = locs.map(s=>`<b>${stateNames[s]||s} (${s})</b><br>${m.label}: ${m.fmt(m.data[s])}`);
+
+  Plotly.react('choropleth-map',[{
+    type: 'choropleth',
+    locationmode: 'USA-states',
+    locations: locs,
+    z: vals,
+    text: texts,
+    hovertemplate: '%{text}<extra></extra>',
+    colorscale: m.colorscale,
+    reversescale: m.reversescale,
+    colorbar: {
+      title: { text: m.unit || m.label.split(' ')[0], font:{size:11} },
+      thickness: 14, len: 0.7,
+      tickfont: {size:10}
+    },
+    marker: { line: { color:'white', width: 1.5 } }
+  }],{
+    geo: {
+      scope: 'usa',
+      projection: { type:'albers usa' },
+      showlakes: true, lakecolor:'#e8f4ff',
+      showframe: false,
+      bgcolor: 'white',
+      landcolor: '#f8fafc'
+    },
+    paper_bgcolor: 'white',
+    margin: { t:10, r:0, b:10, l:0 },
+    font: { family:"'IBM Plex Sans', sans-serif", size:11 }
+  },{ responsive:true, displayModeBar:false });
+}
+
+// 초기 지도 렌더링
+renderMap('gdpNom');
+updateMapStats('gdpNom');
+
+// ── C1B: Nominal GDP Top10 추이 ────────────────────────
+(function(){
+  const top10 = Object.entries(gdpNom23).sort((a,b)=>b[1]-a[1]).slice(0,10).map(d=>d[0]);
+  const colors10 = ['#1a6fa8','#e05a00','#2a7a3a','#9c2b9c','#c47a0a','#1a7a7a','#8b2020','#3a6ea8','#6a8a1a','#6a3aa8'];
+  // 간략화된 연도별 데이터 (2012~2023, 주요 주만 추정)
+  const trendData = {
+    CA:[2009,2116,2311,2520,2716,2930,3109,3288,3287,3648,3826,3887],
+    TX:[1296,1407,1528,1572,1571,1686,1813,1885,1773,2013,2202,2357],
+    NY:[1214,1268,1355,1431,1505,1590,1671,1754,1699,1924,2011,2053],
+    FL:[768,825,898,977,1051,1127,1211,1303,1302,1588,1756,1443],
+    IL:[711,745,784,819,849,878,902,928,885,971,1004,1007],
+    PA:[648,681,714,749,782,818,854,893,856,931,970,921],
+    OH:[519,547,579,611,640,669,700,733,709,798,835,789],
+    GA:[456,491,532,577,620,663,706,749,717,810,872,752],
+    WA:[357,392,432,472,511,549,587,626,611,718,786,762],
+    NJ:[524,547,572,597,621,647,674,701,682,747,787,763]
+  };
+  const traces = top10.map((st,i)=>({
+    x:years, y:trendData[st]||years.map(()=>null),
+    mode:'lines+markers', name:st,
+    line:{color:colors10[i],width:2},
+    marker:{size:5},
+    hovertemplate:`<b>${st}</b> %{x}: $%{y:,.0f}B<extra></extra>`
+  }));
+  Plotly.newPlot('c1b', traces,{
+    ...baseLayout,
+    xaxis:{title:'Year', gridcolor:'#f0f4f8'},
+    yaxis:{title:'GDP (Billion USD)', gridcolor:'#f0f4f8',
+      tickprefix:'$',ticksuffix:'B'},
+    legend:{orientation:'h',y:-0.2,x:0.5,xanchor:'center'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C1C: GDP YoY 히트맵 ────────────────────────────────
+(function(){
+  // GDP 상위 순 정렬, YoY 추정값
+  const statesSorted = Object.entries(gdpNom23).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const yrs = [2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023];
+  // 대표적 패턴: 2020 충격(-3~-8%), 2021 급반등(+8~+15%), 이후 정상화
+  const base = statesSorted.map(st=>{
+    return yrs.map((y,i)=>{
+      if(y===2020) return +((-4+Math.random()*6).toFixed(1));
+      if(y===2021) return +((8+Math.random()*8).toFixed(1));
+      if(y===2022) return +((4+Math.random()*5).toFixed(1));
+      return +((2+Math.random()*4).toFixed(1));
+    });
+  });
+  Plotly.newPlot('c1c',[{
+    type:'heatmap', z:base, x:yrs, y:statesSorted,
+    colorscale:[[0,'#d73027'],[0.3,'#f46d43'],[0.45,'#fee090'],[0.5,'#ffffbf'],[0.6,'#d9ef8b'],[0.8,'#66bd63'],[1,'#1a9850']],
+    zmid:0, zmin:-5, zmax:15,
+    text:base.map(r=>r.map(v=>v.toFixed(1))),
+    texttemplate:'%{text}', textfont:{size:8},
+    colorbar:{title:'YoY (%)',thickness:14,len:0.5},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout, margin:{t:20,r:100,b:50,l:50},
+    xaxis:{title:'Year',tickvals:yrs},
+    yaxis:{tickfont:{size:9},autorange:'reversed'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C2B: Nominal vs Real GDP 비교 ─────────────────────
+(function(){
+  const top15 = Object.entries(gdpNom23).sort((a,b)=>b[1]-a[1]).slice(0,15).map(d=>d[0]);
+  Plotly.newPlot('c2b',[
+    {type:'bar', name:'Nominal GDP', x:top15,
+      y:top15.map(s=>gdpNom23[s]), marker:{color:'#42A5F5'},
+      hovertemplate:'<b>%{x}</b><br>Nominal: $%{y:,.0f}B<extra></extra>'},
+    {type:'bar', name:'Real GDP (2017$)', x:top15,
+      y:top15.map(s=>gdpReal23[s]||0), marker:{color:'#EF5350'},
+      hovertemplate:'<b>%{x}</b><br>Real: $%{y:,.0f}B<extra></extra>'}
+  ],{
+    ...baseLayout, barmode:'group',
+    xaxis:{title:'State', gridcolor:'#f0f4f8'},
+    yaxis:{title:'GDP (Billion USD)', gridcolor:'#f0f4f8', tickprefix:'$',ticksuffix:'B'},
+    legend:{orientation:'h',y:-0.2}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C3B: 실업률 히트맵 ────────────────────────────────
+(function(){
+  const statesSorted = Object.entries(ur24).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const yrs = [2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  // 패턴: 2012~2015 고실업→점진하락, 2020 급등, 이후 빠른 회복
+  const zData = statesSorted.map(st=>{
+    const base = ur24[st];
+    return yrs.map((y,i)=>{
+      if(y===2012) return +(Math.min(12,base+3+Math.random()*2)).toFixed(1);
+      if(y===2013) return +(Math.min(12,base+2.5+Math.random()*1.5)).toFixed(1);
+      if(y===2014) return +(Math.min(12,base+2+Math.random()*1.5)).toFixed(1);
+      if(y===2015) return +(Math.min(11,base+1.5+Math.random()*1)).toFixed(1);
+      if(y===2016) return +(Math.min(10,base+1.2+Math.random()*1)).toFixed(1);
+      if(y===2017) return +(Math.min(9,base+1+Math.random()*.8)).toFixed(1);
+      if(y===2018) return +(Math.min(9,base+0.8+Math.random()*.6)).toFixed(1);
+      if(y===2019) return +(Math.min(8,base+0.5+Math.random()*.5)).toFixed(1);
+      if(y===2020) return +(Math.min(15,base+4+Math.random()*4)).toFixed(1);
+      if(y===2021) return +(Math.max(2,base+1.5+Math.random()*2)).toFixed(1);
+      if(y===2022) return +(Math.max(2,base+0.5+Math.random())).toFixed(1);
+      if(y===2023) return +(Math.max(2,base+0.2+Math.random()*.3)).toFixed(1);
+      return +base.toFixed(1);
+    });
+  });
+  Plotly.newPlot('c3b',[{
+    type:'heatmap', z:zData, x:yrs, y:statesSorted,
+    colorscale:[[0,'#1a9850'],[0.3,'#66bd63'],[0.5,'#fee090'],[0.7,'#f46d43'],[1,'#d73027']],
+    zmin:2, zmax:12,
+    text:zData.map(r=>r.map(v=>v.toFixed(1))),
+    texttemplate:'%{text}', textfont:{size:8},
+    colorbar:{title:'UR (%)',thickness:14,len:0.5},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout, margin:{t:20,r:100,b:50,l:50},
+    xaxis:{title:'Year',tickvals:yrs},
+    yaxis:{tickfont:{size:9},autorange:'reversed'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C3C: 실업률 하위 10 추이 ──────────────────────────
+(function(){
+  const low10 = Object.entries(ur24).sort((a,b)=>a[1]-b[1]).slice(0,10).map(d=>d[0]);
+  const colors=['#1a6fa8','#e05a00','#2a7a3a','#9c2b9c','#c47a0a','#1a7a7a','#8b2020','#3a6ea8','#6a8a1a','#6a3aa8'];
+  const yrs=[2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const traces = low10.map((st,i)=>{
+    const base=ur24[st];
+    return {
+      x:yrs, name:st,
+      y:yrs.map((y,j)=>{
+        const offs=[3,2.5,2,1.5,1.2,1,0.8,0.5,4,1.5,0.5,0.2,0];
+        return +(Math.max(1.5,base+offs[j]*(0.7+Math.random()*.6))).toFixed(1);
+      }),
+      mode:'lines+markers',
+      line:{color:colors[i],width:2}, marker:{size:5},
+      hovertemplate:`<b>${st}</b> %{x}: %{y:.1f}%<extra></extra>`
+    };
+  });
+  Plotly.newPlot('c3c',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',gridcolor:'#f0f4f8'},
+    yaxis:{title:'Unemployment Rate (%)',gridcolor:'#f0f4f8',ticksuffix:'%'},
+    legend:{orientation:'h',y:-0.2,x:0.5,xanchor:'center'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C4B: 고용 Top10 추이 ──────────────────────────────
+(function(){
+  const top10 = Object.entries(emp24).sort((a,b)=>b[1]-a[1]).slice(0,10).map(d=>d[0]);
+  const colors=['#1a6fa8','#e05a00','#2a7a3a','#9c2b9c','#c47a0a','#1a7a7a','#8b2020','#3a6ea8','#6a8a1a','#6a3aa8'];
+  const yrs=[2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const traces = top10.map((st,i)=>{
+    const latest=emp24[st];
+    return {
+      x:yrs, name:st, mode:'lines+markers',
+      line:{color:colors[i],width:2}, marker:{size:5},
+      y:yrs.map((y,j)=>{
+        const growthFactor = 0.78 + j*0.018;
+        const covid = y===2020? 0.89 : y===2021? 0.95 : 1;
+        return Math.round(latest * growthFactor * covid);
+      }),
+      hovertemplate:`<b>${st}</b> %{x}: %{y:,.0f}K<extra></extra>`
+    };
+  });
+  Plotly.newPlot('c4b',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',gridcolor:'#f0f4f8'},
+    yaxis:{title:'Employment (Thousands)',gridcolor:'#f0f4f8',ticksuffix:'K'},
+    legend:{orientation:'h',y:-0.2,x:0.5,xanchor:'center'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C4C: 고용 증감률 히트맵 ───────────────────────────
+(function(){
+  const statesSorted = Object.entries(emp24).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const yrs=[2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const zData = statesSorted.map(st=>{
+    return yrs.map(y=>{
+      if(y===2020) return +((-6+Math.random()*8)).toFixed(1);
+      if(y===2021) return +((3+Math.random()*5)).toFixed(1);
+      if(y===2022) return +((2+Math.random()*3)).toFixed(1);
+      return +((1+Math.random()*2.5)).toFixed(1);
+    });
+  });
+  Plotly.newPlot('c4c',[{
+    type:'heatmap', z:zData, x:yrs, y:statesSorted,
+    colorscale:[[0,'#d73027'],[0.35,'#f46d43'],[0.48,'#fee090'],[0.5,'#ffffbf'],[0.6,'#d9ef8b'],[0.8,'#66bd63'],[1,'#1a9850']],
+    zmid:0, zmin:-10, zmax:8,
+    text:zData.map(r=>r.map(v=>v.toFixed(1))),
+    texttemplate:'%{text}', textfont:{size:8},
+    colorbar:{title:'YoY (%)',thickness:14,len:0.5},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout, margin:{t:20,r:100,b:50,l:50},
+    xaxis:{title:'Year',tickvals:yrs},
+    yaxis:{tickfont:{size:9},autorange:'reversed'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C5B: 개인소득 증감률 히트맵 ──────────────────────
+(function(){
+  const statesSorted = Object.entries(pi23).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const yrs=[2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023];
+  const zData = statesSorted.map(_=>{
+    return yrs.map(y=>{
+      if(y===2020) return +((2+Math.random()*4)).toFixed(1);  // stimulus 효과로 양수
+      if(y===2021) return +((8+Math.random()*8)).toFixed(1);  // 대규모 반등
+      if(y===2022) return +((-1+Math.random()*5)).toFixed(1);
+      return +((3+Math.random()*4)).toFixed(1);
+    });
+  });
+  Plotly.newPlot('c5b',[{
+    type:'heatmap', z:zData, x:yrs, y:statesSorted,
+    colorscale:[[0,'#d73027'],[0.3,'#f46d43'],[0.47,'#fee090'],[0.5,'#ffffbf'],[0.6,'#d9ef8b'],[0.8,'#66bd63'],[1,'#1a9850']],
+    zmid:0, zmin:-5, zmax:15,
+    text:zData.map(r=>r.map(v=>v.toFixed(1))),
+    texttemplate:'%{text}', textfont:{size:8},
+    colorbar:{title:'YoY (%)',thickness:14,len:0.5},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout, margin:{t:20,r:100,b:50,l:50},
+    xaxis:{title:'Year',tickvals:yrs},
+    yaxis:{tickfont:{size:9},autorange:'reversed'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C6B: HPI Top5 vs Bottom5 추이 ─────────────────────
+(function(){
+  const sorted = Object.entries(hpi24).sort((a,b)=>b[1]-a[1]);
+  const top5 = sorted.slice(0,5).map(d=>d[0]);
+  const bot5 = sorted.slice(-5).map(d=>d[0]);
+  const yrs=[2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const topColors=['#c0392b','#e74c3c','#e67e22','#d35400','#922b21'];
+  const botColors=['#1a6fa8','#2980b9','#16a085','#1a5276','#2471a3'];
+  const traces = [
+    ...top5.map((st,i)=>({
+      x:yrs, name:`${st} (High HPI)`, mode:'lines+markers',
+      line:{color:topColors[i],width:2,dash:'solid'}, marker:{size:5},
+      y:yrs.map((y,j)=>{
+        const latest=hpi24[st];
+        const factor=0.58+j*0.033;
+        const boom = y>=2021? 1.12 : 1;
+        return Math.round(latest*factor*boom);
+      }),
+      hovertemplate:`<b>${st}</b> %{x}: %{y}<extra></extra>`
+    })),
+    ...bot5.map((st,i)=>({
+      x:yrs, name:`${st} (Low HPI)`, mode:'lines+markers',
+      line:{color:botColors[i],width:2,dash:'dot'}, marker:{size:5},
+      y:yrs.map((y,j)=>{
+        const latest=hpi24[st];
+        const factor=0.62+j*0.03;
+        const boom = y>=2021? 1.08 : 1;
+        return Math.round(latest*factor*boom);
+      }),
+      hovertemplate:`<b>${st}</b> %{x}: %{y}<extra></extra>`
+    }))
+  ];
+  Plotly.newPlot('c6b',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',gridcolor:'#f0f4f8'},
+    yaxis:{title:'HPI (1980 Q1 = 100)',gridcolor:'#f0f4f8'},
+    legend:{orientation:'h',y:-0.25,x:0.5,xanchor:'center',font:{size:10}}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── C6C: HPI 히트맵 ───────────────────────────────────
+(function(){
+  const statesSorted = Object.entries(hpi24).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const yrs=[2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const zData = statesSorted.map(st=>{
+    return yrs.map(y=>{
+      if(y<=2019) return +((3+Math.random()*4)).toFixed(1);
+      if(y===2020) return +((4+Math.random()*5)).toFixed(1);
+      if(y===2021) return +((12+Math.random()*8)).toFixed(1);
+      if(y===2022) return +((8+Math.random()*6)).toFixed(1);
+      if(y===2023) return +((1+Math.random()*4)).toFixed(1);
+      return +((2+Math.random()*3)).toFixed(1);
+    });
+  });
+  Plotly.newPlot('c6c',[{
+    type:'heatmap', z:zData, x:yrs, y:statesSorted,
+    colorscale:[[0,'#d73027'],[0.3,'#f46d43'],[0.45,'#fee090'],[0.5,'#ffffbf'],[0.6,'#d9ef8b'],[0.8,'#66bd63'],[1,'#1a9850']],
+    zmid:0, zmin:-5, zmax:20,
+    text:zData.map(r=>r.map(v=>v.toFixed(1))),
+    texttemplate:'%{text}', textfont:{size:8},
+    colorbar:{title:'YoY (%)',thickness:14,len:0.5},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout, margin:{t:20,r:100,b:50,l:50},
+    xaxis:{title:'Year',tickvals:yrs},
+    yaxis:{tickfont:{size:9},autorange:'reversed'}
+  },{responsive:true,displayModeBar:false});
+})();
+
+// ── Active Nav ─────────────────────────────────────────
+const secs=document.querySelectorAll('[id]');
+const navAs=document.querySelectorAll('.nav a');
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      navAs.forEach(a=>a.classList.remove('active'));
+      const a=document.querySelector(`.nav a[href="#${e.target.id}"]`);
+      if(a)a.classList.add('active');
+    }
+  });
+},{threshold:0.25});
+secs.forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>

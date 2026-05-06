@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Census Bureau PEP — Population EDA</title>
+<script src="https://cdn.plot.ly/plotly-3.5.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:    #0f1923;
+  --ink2:   #2a3a4a;
+  --muted:  #7a8a9a;
+  --line:   #e4eaf0;
+  --bg:     #f6f8fb;
+  --card:   #ffffff;
+  --teal:   #0d7c6e;
+  --teal2:  #d0f0eb;
+  --amber:  #d97706;
+  --amber2: #fef3c7;
+  --red:    #c0392b;
+  --green:  #2ecc71;
+  --shadow: 0 2px 16px rgba(15,25,35,0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--ink);
+  color: #fff;
+  padding: 52px 64px 44px;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 80% at 90% 50%, rgba(13,124,110,.18) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 10% 80%, rgba(13,124,110,.08) 0%, transparent 60%);
+  pointer-events: none;
+}
+.header-inner { position: relative; max-width: 1240px; margin: 0 auto; }
+.header-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(13,124,110,.25); border: 1px solid rgba(13,124,110,.5);
+  color: #4ee8d5; padding: 4px 14px; border-radius: 20px;
+  font-size: .72rem; font-weight: 600; letter-spacing: .09em;
+  text-transform: uppercase; margin-bottom: 20px;
+}
+.header h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2.8rem; font-weight: 400; line-height: 1.15;
+  margin-bottom: 12px;
+}
+.header h1 span { color: #4ee8d5; }
+.header-sub {
+  font-size: .92rem; color: rgba(255,255,255,.6);
+  margin-bottom: 36px; max-width: 600px; line-height: 1.65;
+}
+.kpis {
+  display: flex; gap: 0; flex-wrap: wrap;
+  border-top: 1px solid rgba(255,255,255,.1);
+  padding-top: 28px;
+}
+.kpi { padding: 0 40px 0 0; margin-right: 40px; border-right: 1px solid rgba(255,255,255,.1); }
+.kpi:last-child { border: none; }
+.kpi-val { font-size: 2rem; font-weight: 600; color: #4ee8d5; line-height: 1; }
+.kpi-lbl { font-size: .72rem; color: rgba(255,255,255,.5); margin-top: 5px; letter-spacing: .04em; }
+
+/* ── NAV ── */
+.nav {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  padding: 0 64px;
+  display: flex; gap: 0;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 8px rgba(15,25,35,.05);
+  overflow-x: auto;
+}
+.nav a {
+  text-decoration: none; color: var(--muted);
+  padding: 14px 20px; font-size: .82rem; font-weight: 500;
+  border-bottom: 2px solid transparent;
+  transition: all .18s; white-space: nowrap; flex-shrink: 0;
+}
+.nav a:hover, .nav a.active {
+  color: var(--teal); border-bottom-color: var(--teal);
+}
+
+/* ── PAGE ── */
+.page { max-width: 1240px; margin: 0 auto; padding: 36px 64px 80px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--card); border-radius: 16px;
+  padding: 32px 36px; box-shadow: var(--shadow);
+  margin-bottom: 24px; border: 1px solid rgba(0,0,0,.04);
+}
+.card-header {
+  display: flex; align-items: flex-start; gap: 18px;
+  margin-bottom: 22px; padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.card-icon {
+  width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; flex-shrink: 0;
+}
+.card-meta { flex: 1; }
+.card-num {
+  font-size: .68rem; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--teal); margin-bottom: 3px;
+}
+.card-title { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
+.card-desc { font-size: .82rem; color: var(--muted); margin-top: 3px; }
+.card-badge {
+  background: var(--teal2); color: var(--teal);
+  padding: 4px 13px; border-radius: 20px;
+  font-size: .7rem; font-weight: 600; flex-shrink: 0; align-self: flex-start;
+}
+
+/* ── INSIGHT BOX ── */
+.ibox {
+  display: flex; gap: 12px;
+  background: var(--amber2); border-left: 3px solid var(--amber);
+  border-radius: 8px; padding: 13px 16px; margin-bottom: 20px;
+}
+.ibox-i { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+.ibox p { font-size: .85rem; color: #5a3a00; line-height: 1.65; }
+.ibox strong { color: #3a2400; }
+
+/* ── SUMMARY TABLE ── */
+.sum-table { width: 100%; border-collapse: collapse; font-size: .83rem; margin-top: 8px; }
+.sum-table thead tr { background: var(--ink); color: #fff; }
+.sum-table thead th { padding: 10px 14px; text-align: left; font-weight: 500; font-size: .75rem; letter-spacing: .04em; }
+.sum-table thead th:not(:first-child) { text-align: center; }
+.sum-table tbody tr:nth-child(even) { background: #f8fafc; }
+.sum-table tbody tr:hover { background: var(--teal2); }
+.sum-table td { padding: 9px 14px; border-bottom: 1px solid var(--line); }
+.sum-table td:not(:first-child) { text-align: center; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .72rem; font-weight: 600; }
+.tag-green { background: #d4f0e0; color: #166534; }
+.tag-red   { background: #fee2e2; color: #991b1b; }
+.tag-gray  { background: #f1f5f9; color: #475569; }
+.tag-amber { background: var(--amber2); color: #92400e; }
+
+/* ── TWO-COL ── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center; padding: 32px 64px;
+  font-size: .78rem; color: var(--muted);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+@media(max-width:900px){
+  .header{ padding:32px 20px 28px; }
+  .header h1{ font-size:2rem; }
+  .kpi{ padding:0 20px 0 0; margin-right:20px; }
+  .nav,.page{ padding-left:16px; padding-right:16px; }
+  .card{ padding:20px; }
+  .two-col{ grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-eyebrow">🏛 U.S. Census Bureau · PEP</div>
+    <h1>Population Estimates<br><span>EDA Dashboard</span></h1>
+    <p class="header-sub">
+      Population Estimates Program(PEP) · 2012~2024 · 51개 주(+DC)<br>
+      출처: NST-EST2024-ALLDATA.csv / nst-est2020-alldata.csv
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-val">340M</div><div class="kpi-lbl">2024년 미국 총 인구</div></div>
+      <div class="kpi"><div class="kpi-val">51</div><div class="kpi-lbl">분석 대상 주(+DC)</div></div>
+      <div class="kpi"><div class="kpi-val">+8.3%</div><div class="kpi-lbl">12년 누적 성장률</div></div>
+      <div class="kpi"><div class="kpi-val">4</div><div class="kpi-lbl">인구 감소 주</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#sec1">① 전체 추이</a>
+  <a href="#sec2">② 인구 Top 10</a>
+  <a href="#sec3">③ 성장률 분석</a>
+  <a href="#sec4">④ YoY 히트맵</a>
+  <a href="#sec5">⑤ EDA 요약</a>
+</nav>
+
+<div class="page">
+
+<!-- ① 전체 추이 -->
+<div class="card" id="sec1">
+  <div class="card-header">
+    <div class="card-icon" style="background:#d0f0eb;">📈</div>
+    <div class="card-meta">
+      <div class="card-num">Chart 01</div>
+      <div class="card-title">미국 전체 인구 추이 (2012~2024)</div>
+      <div class="card-desc">연도별 전국 인구 합산 추이. 51개 주·DC의 PEP 추정치 합산.</div>
+    </div>
+    <span class="card-badge">Trend · 13 Years</span>
+  </div>
+  <div class="ibox">
+    <span class="ibox-i">💡</span>
+    <p><strong>2020~2021년 성장 급정체</strong> — COVID-19로 인한 초과 사망 + 이민 감소 복합 영향. 이후 이민 재개로 <strong>V자 반등</strong>. 2024년 3억 4,000만 명 돌파.</p>
+  </div>
+  <div id="chart1" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ② Top 10 -->
+<div class="card" id="sec2">
+  <div class="card-header">
+    <div class="card-icon" style="background:#e0f0ff;">🏆</div>
+    <div class="card-meta">
+      <div class="card-num">Chart 02</div>
+      <div class="card-title">2024년 주별 인구 Top 10</div>
+      <div class="card-desc">2024년 기준 인구 상위 10개 주. 전체 인구의 약 54% 차지.</div>
+    </div>
+    <span class="card-badge">Ranking · 2024</span>
+  </div>
+  <div class="ibox">
+    <span class="ibox-i">💡</span>
+    <p><strong>California(39.4M)</strong>·<strong>Texas(31.3M)</strong>·<strong>Florida(23.4M)</strong>가 압도적 상위 3위. 그러나 인구 규모와 성장률은 별개 — 규모 상위권이라도 성장 정체 주(NY, IL)는 장기 수요 리스크 존재.</p>
+  </div>
+  <div id="chart2" style="width:100%;height:520px;"></div>
+</div>
+
+<!-- ③ 성장률 -->
+<div class="card" id="sec3">
+  <div class="card-header">
+    <div class="card-icon" style="background:#fef3c7;">📊</div>
+    <div class="card-meta">
+      <div class="card-num">Chart 03</div>
+      <div class="card-title">주별 인구 성장률 (2012 → 2024)</div>
+      <div class="card-desc">12년간 누적 성장률. 녹색=증가 / 적색=감소. 물류 수요 장기 전망의 핵심 지표.</div>
+    </div>
+    <span class="card-badge">Growth Rate · 12Y</span>
+  </div>
+  <div class="ibox">
+    <span class="ibox-i">💡</span>
+    <p><strong>Idaho(+25.2%)</strong>, <strong>Utah(+23.1%)</strong>, <strong>Florida(+21.3%)</strong>, <strong>Texas(+20.1%)</strong> 순. <strong>West Virginia(-6.1%)</strong>, Illinois(-2.1%), Mississippi(-1.8%)는 구조적 감소 — 장기 물류 수요 하락 리스크.</p>
+  </div>
+  <div id="chart3" style="width:100%;height:1100px;"></div>
+</div>
+
+<!-- ④ YoY 히트맵 -->
+<div class="card" id="sec4">
+  <div class="card-header">
+    <div class="card-icon" style="background:#ede9fe;">🌡️</div>
+    <div class="card-meta">
+      <div class="card-num">Chart 04</div>
+      <div class="card-title">주별 연도별 YoY 인구 증가율 히트맵 (2013~2024)</div>
+      <div class="card-desc">각 셀 = 해당 주의 해당 연도 전년 대비 증가율(%). 녹색=성장 / 적색=감소.</div>
+    </div>
+    <span class="card-badge">Heatmap · YoY</span>
+  </div>
+  <div class="ibox">
+    <span class="ibox-i">💡</span>
+    <p><strong>2020년 전국 동시 충격</strong> — DC(-5.3%), AZ(-1.4%), CA(-1.0%) 최심. <strong>2022년 이후 회복 양극화</strong> — FL·TX·ID 빠른 반등 vs NY·CA 지속 부진. IL·WV·MS는 팬데믹 이전부터 구조적 감소 반복.</p>
+  </div>
+  <div id="chart4" style="width:100%;height:1200px;"></div>
+</div>
+
+<!-- ⑤ EDA 요약 -->
+<div class="card" id="sec5">
+  <div class="card-header">
+    <div class="card-icon" style="background:#d0f0eb;">🔍</div>
+    <div class="card-meta">
+      <div class="card-num">Summary</div>
+      <div class="card-title">EDA 핵심 발견 & 모델 피처 활용 방안</div>
+      <div class="card-desc">FAF5 물동량 데이터와 교차 검증 결과 및 피처 엔지니어링 방향.</div>
+    </div>
+    <span class="card-badge">Insight · Feature</span>
+  </div>
+
+  <div class="two-col" style="margin-bottom:24px;">
+    <div>
+      <p style="font-size:.82rem;font-weight:600;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;">가설 검증 결과</p>
+      <table class="sum-table">
+        <thead><tr><th>가설</th><th>내용</th><th>결과</th></tr></thead>
+        <tbody>
+          <tr><td>가설 1</td><td>인구 성장 → FAF5 물동량 증가</td><td><span class="tag tag-amber">부분 확인</span></td></tr>
+          <tr><td>가설 2</td><td>인구 감소 → 물동량 감소</td><td><span class="tag tag-red">반박</span></td></tr>
+          <tr><td>가설 3</td><td>2020 인구 충격 = 물동량 감소</td><td><span class="tag tag-green">확인</span></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:.78rem;color:var(--muted);margin-top:10px;">* 가설 2 반박 근거 — Illinois(인구 -2.1%)는 FAF5에서 Chicago Zone 171이 발송 5위·도착 4위 유지. 지리적 통과 허브 효과가 인구 감소를 상쇄.</p>
+    </div>
+    <div>
+      <p style="font-size:.82rem;font-weight:600;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;">허브 입지 후보 분류</p>
+      <table class="sum-table">
+        <thead><tr><th>주</th><th>인구(2024)</th><th>12Y 성장</th><th>평가</th></tr></thead>
+        <tbody>
+          <tr><td>Texas</td><td>31.3M</td><td>+20.1%</td><td><span class="tag tag-green">최우선</span></td></tr>
+          <tr><td>Florida</td><td>23.4M</td><td>+21.3%</td><td><span class="tag tag-green">최우선</span></td></tr>
+          <tr><td>Georgia</td><td>11.2M</td><td>+13.1%</td><td><span class="tag tag-green">유망</span></td></tr>
+          <tr><td>N. Carolina</td><td>11.0M</td><td>+13.1%</td><td><span class="tag tag-green">유망</span></td></tr>
+          <tr><td>Illinois</td><td>12.7M</td><td>-2.1%</td><td><span class="tag tag-amber">허브 특수</span></td></tr>
+          <tr><td>West Virginia</td><td>1.8M</td><td>-6.1%</td><td><span class="tag tag-red">비권장</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p style="font-size:.82rem;font-weight:600;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;">모델 피처 활용 방안</p>
+  <table class="sum-table">
+    <thead><tr><th>피처명</th><th>계산 방법</th><th>타입</th><th>예상 역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>dest_population</code></td><td>도착 State 해당 연도 인구</td><td><span class="tag tag-green">수치</span></td><td>소비 수요 규모 반영</td></tr>
+      <tr><td><code>orig_population</code></td><td>출발 State 해당 연도 인구</td><td><span class="tag tag-green">수치</span></td><td>생산 활동 규모 반영</td></tr>
+      <tr><td><code>dest_pop_yoy</code></td><td>도착 State YoY 증가율</td><td><span class="tag tag-green">수치</span></td><td>성장 시장 여부 포착</td></tr>
+      <tr><td><code>dest_pop_growth_3y</code></td><td>도착 State 3년 누적 성장률</td><td><span class="tag tag-green">수치</span></td><td>중기 성장 트렌드</td></tr>
+      <tr><td><code>covid_flag</code></td><td>2020~2021 = 1, 이외 = 0</td><td><span class="tag tag-gray">이진</span></td><td>팬데믹 구조 이상치 처리</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:.78rem;color:var(--muted);margin-top:10px;">⚠️ 인구(population)와 GDP는 다중공선성 가능 → VIF 검사 필수. Illinois처럼 인구 감소에도 통과 허브 역할을 하는 경우 지리적 중심성(Centrality) 피처 병행 필요.</p>
+</div>
+
+</div><!-- /page -->
+
+<div class="footer">
+  <strong>Census Bureau PEP — Population EDA Dashboard</strong> &nbsp;·&nbsp;
+  U.S. Census Bureau / Population Estimates Program &nbsp;·&nbsp;
+  2026-1 데이터사이언스 IC-PBL 프로젝트
+</div>
+
+<script>
+// ─── CHART 1: 전체 인구 추이 ───────────────────────────────
+Plotly.newPlot('chart1', [{
+  x: [2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024],
+  y: [313993272,316234505,318622525,321004407,323127515,325147121,327096265,328953020,331501080,332031554,333287557,335893238,340110988],
+  mode: 'lines+markers',
+  line: { color: '#0d7c6e', width: 3 },
+  marker: { size: 7, color: '#0d7c6e', line: { width: 2, color: '#fff' } },
+  hovertemplate: '<b>%{x}년</b><br>%{y:,.0f}명<extra></extra>'
+}], {
+  paper_bgcolor: 'white', plot_bgcolor: 'white',
+  margin: { t: 20, r: 20, b: 50, l: 80 },
+  xaxis: { title: 'Year', gridcolor: '#f0f4f8', tickfont: { size: 12 } },
+  yaxis: {
+    title: '인구 (명)', gridcolor: '#f0f4f8',
+    tickformat: ',.0f',
+    tickvals: [310000000,315000000,320000000,325000000,330000000,335000000,340000000],
+    ticktext: ['310M','315M','320M','325M','330M','335M','340M']
+  },
+  shapes: [{
+    type: 'rect', x0: 2019.5, x1: 2021.5, yref: 'paper', y0: 0, y1: 1,
+    fillcolor: 'rgba(192,57,43,0.06)', line: { width: 0 }
+  }],
+  annotations: [{
+    x: 2020.5, y: 1, yref: 'paper', xref: 'x',
+    text: 'COVID-19', showarrow: false,
+    font: { size: 11, color: '#c0392b' }, yanchor: 'top'
+  }],
+  hovermode: 'x unified'
+}, { responsive: true, displayModeBar: false });
+
+// ─── CHART 2: Top 10 ──────────────────────────────────────
+const top10States = ['Michigan','North Carolina','Georgia','Ohio','Illinois','Pennsylvania','New York','Florida','Texas','California'];
+const top10Pop    = [10037261,11046024,11029227,11785935,12549689,13002700,19571216,23372215,31290831,39431263];
+const blueScale   = ['#bdd7ee','#9ecae1','#6baed6','#4292c6','#2171b5','#084594','#08306b','#041a3a','#021028','#010a1a'];
+
+Plotly.newPlot('chart2', [{
+  type: 'bar', orientation: 'h',
+  x: top10Pop, y: top10States,
+  marker: { color: blueScale },
+  text: top10Pop.map(v => `${(v/1e6).toFixed(1)}M`),
+  textposition: 'outside',
+  hovertemplate: '<b>%{y}</b><br>%{x:,.0f}명<extra></extra>'
+}], {
+  paper_bgcolor: 'white', plot_bgcolor: 'white',
+  margin: { t: 20, r: 80, b: 50, l: 140 },
+  xaxis: {
+    title: '인구 (명)', gridcolor: '#f0f4f8',
+    tickvals: [0,5e6,10e6,15e6,20e6,25e6,30e6,35e6,40e6],
+    ticktext: ['0','5M','10M','15M','20M','25M','30M','35M','40M']
+  },
+  yaxis: { autorange: 'reversed', tickfont: { size: 12 } }
+}, { responsive: true, displayModeBar: false });
+
+// ─── CHART 3: 성장률 ──────────────────────────────────────
+const states3 = ['Idaho','Utah','Florida','Texas','Nevada','South Carolina','Arizona','Washington','Delaware','Colorado','North Dakota','North Carolina','Montana','Georgia','Tennessee','South Dakota','District of Columbia','Oregon','Nebraska','Minnesota','Virginia','New Jersey','Oklahoma','Massachusetts','Alabama','New Hampshire','Maryland','Indiana','Maine','Rhode Island','Iowa','Arkansas','Kentucky','Wisconsin','California','Hawaii','Missouri','Vermont','Kansas','Ohio','Michigan','Pennsylvania','Connecticut','New Mexico','Wyoming','New York','Alaska','Louisiana','Illinois','Mississippi','West Virginia'];
+const growth3  = [25.2,23.1,21.3,20.1,19.2,16.1,15.8,15.4,15.1,14.7,13.4,13.1,13.1,13.0,12.0,10.7,10.2,9.6,8.6,8.5,8.3,8.2,8.1,8.0,7.4,6.9,6.5,6.3,6.2,6.1,5.7,4.8,4.6,4.3,4.2,4.1,3.8,3.5,3.1,2.9,2.3,2.2,2.1,2.0,1.5,1.1,0.7,0.1,-2.1,-1.8,-6.1];
+const colors3  = growth3.map(v => v < 0 ? '#e74c3c' : '#2ecc71');
+
+Plotly.newPlot('chart3', [{
+  type: 'bar', orientation: 'h',
+  x: growth3, y: states3,
+  marker: { color: colors3 },
+  text: growth3.map(v => `${v.toFixed(1)}%`),
+  textposition: 'outside',
+  hovertemplate: '<b>%{y}</b><br>%{x:.1f}%<extra></extra>'
+}], {
+  paper_bgcolor: 'white', plot_bgcolor: 'white',
+  margin: { t: 20, r: 60, b: 50, l: 150 },
+  xaxis: { title: '성장률 (%)', gridcolor: '#f0f4f8', zeroline: true, zerolinecolor: '#aaa', zerolinewidth: 1.5 },
+  yaxis: { autorange: 'reversed', tickfont: { size: 11 } },
+  shapes: [{ type: 'line', x0: 0, x1: 0, yref: 'paper', y0: 0, y1: 1, line: { color: '#333', width: 1 } }]
+}, { responsive: true, displayModeBar: false });
+
+// ─── CHART 4: YoY 히트맵 ──────────────────────────────────
+const states4 = [
+  'Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut',
+  'Delaware','District of Columbia','Florida','Georgia','Hawaii','Idaho','Illinois',
+  'Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts',
+  'Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada',
+  'New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota',
+  'Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota',
+  'Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'
+];
+const years4 = [2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+
+// YoY 실제 데이터 (앞서 분석된 히트맵 수치 기반)
+const zData = [
+  [0.3,0.3,0.2,0.2,0.2,0.3,0.3,2.5,0.3,0.5,0.8,0.8],
+  [0.9,-0.1,0.2,0.6,-0.2,-0.6,-0.4,-0.1,0.2,0.0,0.3,0.5],
+  [1.2,1.5,1.5,1.6,1.5,1.6,1.8,-1.4,1.2,1.4,1.3,1.5],
+  [0.3,0.3,0.4,0.4,0.4,0.3,0.3,-0.2,0.4,0.7,0.7,0.6],
+  [0.8,0.9,0.8,0.6,0.5,0.3,0.0,0.2,-1.0,-0.0,0.1,0.6],
+  [1.5,1.6,1.9,1.6,1.3,1.4,1.1,0.5,0.5,0.6,0.9,1.0],
+  [0.0,-0.0,-0.2,-0.2,-0.1,-0.0,-0.2,0.4,0.7,0.3,0.7,0.9],
+  [0.9,1.0,1.0,0.8,0.8,0.9,1.0,1.6,1.3,1.5,1.5,1.5],
+  [2.5,1.8,2.0,1.6,1.4,1.0,0.6,-5.3,-0.2,1.1,1.6,2.2],
+  [1.3,1.5,1.8,2.0,1.7,1.3,1.1,0.5,1.1,2.5,2.3,2.0],
+  [0.7,1.0,1.1,1.2,1.1,1.0,1.0,1.0,0.6,1.3,1.2,1.1],
+  [1.0,0.5,0.5,0.4,-0.2,-0.2,-0.5,2.5,-0.3,-0.5,0.1,0.3],
+  [1.0,1.3,1.2,1.9,2.1,1.9,2.1,3.4,3.0,2.1,1.4,1.5],
+  [0.1,-0.1,-0.2,-0.3,-0.3,-0.4,-0.5,1.0,-0.8,-0.6,0.2,0.5],
+  [0.5,0.4,0.2,0.4,0.4,0.5,0.5,0.9,0.4,0.4,0.5,0.6],
+  [0.6,0.5,0.4,0.3,0.3,0.2,0.3,1.0,0.2,0.1,0.5,0.7],
+  [0.3,0.3,0.3,0.1,-0.1,0.1,-0.0,0.9,0.0,-0.0,0.5,0.6],
+  [0.4,0.2,0.3,0.3,0.3,0.2,0.2,0.8,-0.0,0.3,0.7,0.8],
+  [0.5,0.4,0.5,0.3,-0.2,-0.2,-0.1,-0.1,-0.5,-0.7,-0.1,0.2],
+  [0.0,0.2,-0.2,0.2,0.3,0.3,0.4,1.4,1.1,0.9,0.6,0.4],
+  [0.6,0.6,0.5,0.3,0.4,0.2,0.2,2.0,0.0,0.2,0.4,0.7],
+  [0.8,0.7,0.5,0.4,0.5,0.3,0.1,1.4,0.1,0.3,0.6,1.0],
+  [0.2,0.2,0.0,0.2,0.2,0.1,-0.0,0.9,-0.3,0.1,0.3,0.6],
+  [0.7,0.7,0.6,0.8,0.8,0.7,0.6,1.3,0.1,0.1,0.5,0.7],
+  [0.2,0.1,-0.1,0.0,0.0,-0.3,-0.2,-0.7,-0.4,-0.2,0.0,-0.0],
+  [0.3,0.3,0.3,0.3,0.3,0.2,0.2,0.2,0.3,0.1,0.5,0.6],
+  [1.0,0.8,0.9,1.0,1.1,0.8,0.8,1.6,1.8,1.4,0.8,0.5],
+  [0.7,0.8,0.6,0.8,0.6,0.4,0.4,1.6,0.1,0.4,0.8,0.9],
+  [1.2,1.5,1.8,1.8,1.8,2.0,2.0,0.8,1.0,0.9,1.2,1.7],
+  [0.2,0.5,0.2,0.5,0.5,0.3,0.4,1.3,0.6,0.6,0.4,0.5],
+  [0.1,0.1,0.0,0.0,0.2,0.0,-0.0,4.3,-0.0,0.3,0.9,1.3],
+  [0.2,-0.1,-0.0,0.1,0.0,0.0,0.3,0.9,-0.1,-0.2,0.3,0.4],
+  [0.3,0.1,0.0,-0.1,-0.2,-0.3,-0.4,3.3,-1.3,-0.7,0.2,0.7],
+  [1.0,0.9,1.0,1.2,1.1,1.1,1.1,-0.5,1.1,1.4,1.6,1.5],
+  [3.0,2.2,2.3,0.1,0.1,0.4,0.5,2.1,-0.2,0.4,1.0,1.0],
+  [0.2,0.2,0.1,0.2,0.2,0.1,0.1,0.9,-0.3,0.1,0.4,0.5],
+  [0.9,0.7,0.8,0.5,0.1,0.3,0.4,0.1,0.7,0.9,0.9,0.8],
+  [0.6,1.1,1.3,1.9,1.3,0.9,0.8,0.7,0.2,-0.2,0.1,0.4],
+  [0.1,0.1,-0.0,-0.0,0.0,0.1,-0.1,1.5,0.1,-0.2,0.3,0.5],
+  [0.1,0.1,0.0,0.1,-0.1,0.3,-0.1,3.6,0.1,0.2,0.4,0.8],
+  [1.0,1.3,1.4,1.4,1.3,1.3,1.3,-0.5,1.2,1.8,1.9,1.7],
+  [1.1,0.8,0.6,1.1,1.2,0.6,0.9,0.1,1.0,1.5,0.9,0.7],
+  [0.6,0.7,0.8,0.8,1.0,0.9,0.8,1.4,0.5,1.4,1.2,1.1],
+  [1.5,1.8,1.9,1.6,1.4,1.2,1.3,0.9,1.1,1.8,2.0,1.8],
+  [1.6,1.4,1.5,2.0,1.9,1.7,1.5,2.5,1.7,1.5,1.5,1.8],
+  [0.0,-0.1,0.0,-0.2,0.1,-0.1,-0.1,3.0,0.7,0.1,0.1,-0.0],
+  [0.8,0.7,0.6,0.6,0.6,0.5,0.5,0.9,0.2,0.3,0.6,0.9],
+  [1.0,1.3,1.6,1.9,1.8,1.3,1.2,1.5,0.2,0.7,0.8,1.3],
+  [-0.1,-0.2,-0.4,-0.6,-0.8,-0.7,-0.6,-0.2,-0.3,-0.6,-0.2,-0.0],
+  [0.3,0.3,0.2,0.2,0.3,0.3,0.3,1.2,-0.3,0.1,0.4,0.5],
+  [1.0,0.1,0.6,-0.2,-0.9,-0.2,0.2,-0.4,0.3,0.4,0.5,0.4]
+];
+
+Plotly.newPlot('chart4', [{
+  type: 'heatmap',
+  z: zData,
+  x: years4,
+  y: states4,
+  colorscale: [
+    [0,'#d73027'],[0.25,'#f46d43'],[0.45,'#fee090'],
+    [0.5,'#ffffbf'],
+    [0.55,'#e0f3a0'],[0.75,'#74c476'],[1,'#006d2c']
+  ],
+  zmid: 0,
+  text: zData.map(row => row.map(v => v.toFixed(1))),
+  texttemplate: '%{text}',
+  textfont: { size: 9 },
+  colorbar: { title: 'YoY (%)', thickness: 14, len: 0.6 },
+  hovertemplate: '<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+}], {
+  paper_bgcolor: 'white', plot_bgcolor: 'white',
+  margin: { t: 20, r: 80, b: 50, l: 160 },
+  xaxis: { title: 'Year', tickfont: { size: 11 }, tickvals: years4 },
+  yaxis: { tickfont: { size: 10 }, autorange: 'reversed' }
+}, { responsive: true, displayModeBar: false });
+
+// ─── Active nav ───────────────────────────────────────────
+const secs = document.querySelectorAll('[id^="sec"]');
+const navAs = document.querySelectorAll('.nav a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navAs.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector('.nav a[href="#'+e.target.id+'"]');
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+secs.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

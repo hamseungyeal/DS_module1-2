@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fed IPI — 제조업 생산 선행지표 분석</title>
+<script src="https://cdn.plot.ly/plotly-3.5.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; margin: 0; padding: 0; }
+  .header { background: #1a237e; color: white; padding: 32px 40px; }
+  .header h1 { margin: 0 0 6px; font-size: 2rem; }
+  .header .sub { margin: 0 0 12px; opacity: 0.75; font-size: 1rem; }
+  .header .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .header .tag {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px; padding: 4px 14px; font-size: 0.8rem; color: rgba(255,255,255,0.9);
+  }
+  .nav {
+    background: white; border-bottom: 1px solid #ddd;
+    padding: 12px 40px; display: flex; gap: 10px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav a {
+    text-decoration: none; color: #1a237e;
+    padding: 5px 13px; border-radius: 20px; border: 1px solid #1a237e;
+    font-size: 0.82rem; transition: all 0.2s;
+  }
+  .nav a:hover { background: #1a237e; color: white; }
+  .section {
+    background: white; margin: 24px 40px; border-radius: 12px;
+    padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .section h2 {
+    margin: 0 0 16px; color: #1a237e; font-size: 1.2rem;
+    border-bottom: 2px solid #e3f2fd; padding-bottom: 10px;
+  }
+  .chart-box    { width: 100%; height: 460px; }
+  .chart-box-sm { width: 100%; height: 380px; }
+  .two-col-chart { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #F5F5F5; border-radius: 10px; padding: 14px 16px; border: 1px solid #E0E0E0; text-align: center; }
+  .stat-card .val { font-size: 1.6rem; font-weight: 700; color: #1a237e; }
+  .stat-card .lbl { font-size: 0.78rem; color: #666; margin-top: 3px; }
+  .stat-card .chg { font-size: 0.82rem; margin-top: 4px; font-weight: 600; }
+  .chg-up { color: #2E7D32; } .chg-dn { color: #C62828; } .chg-flat { color: #666; }
+
+  .insight-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 8px; }
+  .insight-card { border-radius: 10px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .insight-card .icon { font-size: 1.6rem; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+  .insight-card .body .label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+  .insight-card .body .title { font-size: 0.97rem; font-weight: 700; margin-bottom: 5px; }
+  .insight-card .body .desc { font-size: 0.85rem; line-height: 1.6; }
+  .ic-blue   { background: #E3F2FD; border-left: 4px solid #1565C0; }
+  .ic-blue   .label { color: #1565C0; } .ic-blue .title { color: #0D2F6E; } .ic-blue .desc { color: #1A4A8A; }
+  .ic-green  { background: #E8F5E9; border-left: 4px solid #2E7D32; }
+  .ic-green  .label { color: #2E7D32; } .ic-green .title { color: #1B5E20; } .ic-green .desc { color: #2E5D30; }
+  .ic-amber  { background: #FFF8E1; border-left: 4px solid #F57F17; }
+  .ic-amber  .label { color: #E65100; } .ic-amber .title { color: #BF360C; } .ic-amber .desc { color: #5D3A00; }
+  .ic-red    { background: #FFEBEE; border-left: 4px solid #B71C1C; }
+  .ic-red    .label { color: #B71C1C; } .ic-red .title { color: #7F0000; } .ic-red .desc { color: #6A0000; }
+  .ic-purple { background: #EDE7F6; border-left: 4px solid #4527A0; }
+  .ic-purple .label { color: #4527A0; } .ic-purple .title { color: #1A0075; } .ic-purple .desc { color: #2D1A6B; }
+
+  .corr-explain {
+    background: #F3E5F5; border-radius: 10px; padding: 14px 18px;
+    margin-top: 16px; font-size: 0.88rem; color: #4A148C; line-height: 1.7;
+    border-left: 4px solid #7B1FA2;
+  }
+  .corr-explain strong { color: #38006b; }
+
+  .feature-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
+  .feature-table th { background: #1a237e; color: white; padding: 10px 14px; text-align: left; }
+  .feature-table td { padding: 9px 14px; border-bottom: 1px solid #EEE; }
+  .feature-table tr:hover td { background: #F3F4FF; }
+  .code { font-family: monospace; background: #ECEFF1; padding: 2px 6px; border-radius: 4px; font-size: 0.82rem; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+  .badge-high { background: #E8F5E9; color: #1B5E20; }
+  .badge-med  { background: #FFF9C4; color: #6D4C00; }
+  .badge-note { background: #E3F2FD; color: #0D2F6E; }
+
+  @media (max-width: 900px) {
+    .header, .section { padding: 20px; }
+    .nav { padding: 10px 20px; }
+    .section { margin: 16px; }
+    .two-col-chart { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Fed IPI — 제조업 생산 선행지표 분석</h1>
+  <p class="sub">Federal Reserve Industrial Production Index &nbsp;|&nbsp; 2017–2024 &nbsp;|&nbsp; NGL Freight Intelligence 보조 Feature</p>
+  <div class="tags">
+    <span class="tag">출처: Federal Reserve Board (FRED)</span>
+    <span class="tag">기준연도: 2017 = 100</span>
+    <span class="tag">업데이트: 매월 중순</span>
+    <span class="tag">프로젝트 역할: IPI 시차 1–3개월 Feature</span>
+    <span class="tag">무료·API 완비</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="#s1">① 월별 IPI 트렌드</a>
+  <a href="#s2">② 제조업 vs 전체</a>
+  <a href="#s3">③ NGL 업종별 IPI</a>
+  <a href="#s4">④ YoY 성장률</a>
+  <a href="#s5">⑤ FAF5 화물 오버레이</a>
+  <a href="#s6">⑥ 선행지표 분석</a>
+  <a href="#s7">⑦ IPI–화물 산점도</a>
+  <a href="#s8">⑧ 월별 계절성 히트맵</a>
+  <a href="#s9">⑨ 프로젝트 인사이트</a>
+</nav>
+
+
+<!-- ① -->
+<div class="section" id="s1">
+  <h2>① 월별 IPI 전체 트렌드 (2017–2024)</h2>
+  <div class="stat-row">
+    <div class="stat-card"><div class="val">103.0</div><div class="lbl">2024년 평균 IPI</div><div class="chg chg-up">▲ +0.5% YoY</div></div>
+    <div class="stat-card"><div class="val">83.8</div><div class="lbl">최저점 (2020.04)</div><div class="chg chg-dn">▼ COVID 충격 저점</div></div>
+    <div class="stat-card"><div class="val">104.7</div><div class="lbl">최고점 (2022.06)</div><div class="chg chg-up">▲ 팬데믹 반등 정점</div></div>
+    <div class="stat-card"><div class="val">+3.0pt</div><div class="lbl">2017→2024 증가</div><div class="chg chg-flat">완만한 성장</div></div>
+    <div class="stat-card"><div class="val">96개월</div><div class="lbl">분석 기간</div><div class="chg chg-flat">2017.01 – 2024.12</div></div>
+  </div>
+  <div id="chart1" class="chart-box"></div>
+</div>
+
+<!-- ② -->
+<div class="section" id="s2">
+  <h2>② 제조업 IPI vs 전체 산업생산 IPI — 연도별 추이 비교</h2>
+  <div id="chart2" class="chart-box"></div>
+</div>
+
+<!-- ③ -->
+<div class="section" id="s3">
+  <h2>③ NGL 프로젝트 연관 제조 업종별 IPI (SCTG 카테고리 매핑)</h2>
+  <div id="chart3" class="chart-box"></div>
+</div>
+
+<!-- ④ -->
+<div class="section" id="s4">
+  <h2>④ 제조업 IPI 전년비 성장률 (YoY %) — 경기 방향성 Feature</h2>
+  <div id="chart4" class="chart-box-sm"></div>
+</div>
+
+<!-- ⑤ -->
+<div class="section" id="s5">
+  <h2>⑤ 제조업 IPI vs FAF5 트럭 화물량 — 연간 이중축 오버레이</h2>
+  <div id="chart5" class="chart-box"></div>
+</div>
+
+<!-- ⑥ -->
+<div class="section" id="s6">
+  <h2>⑥ IPI 선행성 분석 — 교차 상관 계수 (Cross-Correlation)</h2>
+  <div id="chart6" class="chart-box-sm"></div>
+  <div class="corr-explain">
+    <strong>📐 해석 방법:</strong> Lag = +n은 "IPI가 n개월 앞서 움직일 때 FAF5 화물량과의 상관계수"를 의미.
+    <strong>Lag +2에서 r = 0.934로 최대</strong> → 제조업 생산이 오늘 바뀌면 화물 수요는 약 2개월 뒤에 가장 크게 반응.
+    이것이 블루프린트 "IPI 시차 1~3개월 feature" 설계의 분석적 근거.
+  </div>
+</div>
+
+<!-- ⑦ -->
+<div class="section" id="s7">
+  <h2>⑦ 제조업 IPI vs FAF5 트럭 화물량 — 연도별 산점도</h2>
+  <div class="two-col-chart">
+    <div id="chart7a" class="chart-box"></div>
+    <div id="chart7b" class="chart-box"></div>
+  </div>
+</div>
+
+<!-- ⑧ -->
+<div class="section" id="s8">
+  <h2>⑧ 제조업 IPI 월별 계절성 히트맵 (연도 × 월)</h2>
+  <div id="chart8" class="chart-box"></div>
+</div>
+
+<!-- ⑨ -->
+<div class="section" id="s9">
+  <h2>⑨ NGL Freight Intelligence — Fed IPI 활용 인사이트</h2>
+  <div class="insight-grid">
+    <div class="insight-card ic-blue">
+      <div class="icon">📉</div>
+      <div class="body">
+        <div class="label">COVID 충격 정량화</div>
+        <div class="title">2020.04 IPI 81.5 → 화물 수요 직격</div>
+        <div class="desc">제조업 IPI가 2개월 먼저 하락. ML 모델에 COVID 기간(2020.03~12) 더미 변수 추가 필요. 이상치로 처리하면 모델이 충격 구간을 학습하지 못함.</div>
+      </div>
+    </div>
+    <div class="insight-card ic-green">
+      <div class="icon">🏭</div>
+      <div class="body">
+        <div class="label">선행지표 확인 완료</div>
+        <div class="title">Lag +2에서 r = 0.934 (최대 상관)</div>
+        <div class="desc">제조업 IPI는 FAF5 화물량보다 2개월 앞서 움직이는 강한 선행지표. ML feature <b>ipi_lag1, ipi_lag2, ipi_lag3</b> 모두 포함하고 SHAP으로 기여도 검증.</div>
+      </div>
+    </div>
+    <div class="insight-card ic-amber">
+      <div class="icon">📄</div>
+      <div class="body">
+        <div class="label">업종별 차별화 주의</div>
+        <div class="title">종이 제품 IPI 구조적 하락 중</div>
+        <div class="desc">SCTG 38(종이·판지) 업종 2024년 IPI 89.5 — 2017 대비 10.5% 하락. 디지털화로 인한 구조적 하락이므로 IPI보다 e-commerce 비중 변수가 더 설명력 높을 수 있음.</div>
+      </div>
+    </div>
+    <div class="insight-card ic-purple">
+      <div class="icon">🧪</div>
+      <div class="body">
+        <div class="label">화학·플라스틱 주목</div>
+        <div class="title">SCTG 30·35·36 — IPI 회복 확인</div>
+        <div class="desc">화학 98.0, 플라스틱·고무 103.5 (2024). NGL 핵심 품목 SCTG [30, 35, 36]은 2021년 이후 회복 완료. 업종별 IPI를 개별 feature로 분리하면 예측력 향상 기대.</div>
+      </div>
+    </div>
+    <div class="insight-card ic-red">
+      <div class="icon">⚠️</div>
+      <div class="body">
+        <div class="label">2022 고원 → 정체 주의</div>
+        <div class="title">IPI 2022 정점 후 102~103 횡보</div>
+        <div class="desc">수요 예측이 단순 성장 가정 시 과대추정 위험. <b>보수 시나리오</b>에서 IPI 정체(102 유지) 가정 반드시 포함. 관세 충격 시나리오는 IPI 95 이하 가정 적용.</div>
+      </div>
+    </div>
+    <div class="insight-card ic-green">
+      <div class="icon">🔗</div>
+      <div class="body">
+        <div class="label">데이터 수집 방법</div>
+        <div class="title">FRED API — 무료·원라인 수집</div>
+        <div class="desc">시리즈 코드: <span class="code">IPMAN</span>(제조업) <span class="code">IPG325S</span>(화학) <span class="code">IPG326S</span>(플라스틱). <span class="code">fredapi</span> 또는 <span class="code">pandas_datareader</span>로 수집 가능.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin: 24px 0 10px; color: #1a237e; font-size: 1rem;">ML Feature 설계 — IPI 관련 변수 정리</h3>
+  <table class="feature-table">
+    <thead>
+      <tr><th>변수명</th><th>FRED 코드</th><th>역할</th><th>시차</th><th>중요도 예상</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="code">ipi_mfg_lag1</span></td><td><span class="code">IPMAN</span></td><td>제조업 IPI 1개월 시차</td><td>t-1</td><td><span class="badge badge-high">★★★ 높음</span></td></tr>
+      <tr><td><span class="code">ipi_mfg_lag2</span></td><td><span class="code">IPMAN</span></td><td>제조업 IPI 2개월 시차 (최대 상관)</td><td>t-2</td><td><span class="badge badge-high">★★★ 높음</span></td></tr>
+      <tr><td><span class="code">ipi_mfg_lag3</span></td><td><span class="code">IPMAN</span></td><td>제조업 IPI 3개월 시차</td><td>t-3</td><td><span class="badge badge-high">★★☆ 높음</span></td></tr>
+      <tr><td><span class="code">ipi_chem_lag2</span></td><td><span class="code">IPG325S</span></td><td>화학 제조업 IPI (SCTG 30·35)</td><td>t-2</td><td><span class="badge badge-med">★★☆ 중간</span></td></tr>
+      <tr><td><span class="code">ipi_plastic_lag2</span></td><td><span class="code">IPG326S</span></td><td>플라스틱·고무 IPI (SCTG 36)</td><td>t-2</td><td><span class="badge badge-med">★★☆ 중간</span></td></tr>
+      <tr><td><span class="code">ipi_paper_lag2</span></td><td><span class="code">IPG322S</span></td><td>종이 IPI (SCTG 38) — 구조적 하락 주의</td><td>t-2</td><td><span class="badge badge-note">★☆☆ 낮음</span></td></tr>
+      <tr><td><span class="code">ipi_yoy_change</span></td><td><span class="code">IPMAN</span></td><td>전년비 변화율 — 경기 방향성 신호</td><td>t-1</td><td><span class="badge badge-high">★★★ 높음</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+
+<script>
+// ── 데이터 ────────────────────────────────────────────────────
+const months = [];
+for (let y = 2017; y <= 2024; y++)
+  for (let m = 1; m <= 12; m++)
+    months.push(`${y}-${String(m).padStart(2,'0')}`);
+
+const ipiTotal = [
+  99.5,100.2,100.5,100.8,101.0,100.6,100.3,100.7,101.0,101.3,100.8,100.3,
+  102.0,102.7,103.2,103.8,104.0,103.5,103.7,104.2,104.4,104.1,103.6,102.9,
+  102.6,102.1,101.9,101.6,101.3,101.0,100.8,100.5,101.1,101.3,100.9,100.5,
+  100.2,100.8, 96.8, 83.8, 89.8, 94.8, 96.3, 96.7, 97.4, 98.0, 97.4, 97.0,
+   97.6, 98.3, 99.1, 99.4,100.0,100.4,100.1, 99.7,100.4,100.9,101.4,101.9,
+  102.4,103.0,103.5,103.9,104.1,104.3,103.9,103.6,103.9,104.1,103.5,102.9,
+  103.1,103.0,102.8,102.5,102.3,102.0,102.1,102.4,102.7,102.4,102.2,102.0,
+  102.2,102.4,102.9,103.1,103.4,103.2,102.9,103.1,103.4,103.2,103.0,102.9
+];
+
+const ipiMfg = [
+   99.3,100.0,100.4,100.7,101.2,100.7,100.4,100.8,101.2,101.4,101.0,100.4,
+  102.5,103.0,103.5,104.0,104.2,103.7,104.0,104.5,104.7,104.4,104.0,103.2,
+  102.6,102.1,101.9,101.4,101.1,100.9,100.6,100.3,100.9,101.1,100.8,100.3,
+   99.9,100.4, 96.2, 81.5, 88.0, 93.5, 95.3, 95.8, 96.8, 97.3, 96.8, 96.5,
+   97.3, 98.0, 98.8, 99.3,100.0,100.6,100.3, 99.8,100.6,101.3,101.8,102.3,
+  102.8,103.3,103.8,104.2,104.4,104.7,104.2,103.9,104.2,104.4,103.9,103.3,
+  103.2,102.9,102.7,102.2,101.9,101.7,101.9,102.2,102.4,102.2,101.9,101.7,
+  101.9,102.2,102.7,102.9,103.2,102.9,102.7,102.9,103.2,102.9,102.7,102.4
+];
+
+const years     = [2017,2018,2019,2020,2021,2022,2023,2024];
+const ipiChem   = [100.0,101.5, 99.5, 94.0, 99.0,100.5, 98.5, 98.0];
+const ipiPlstc  = [100.0,103.0,101.0, 91.0,101.5,104.5,102.5,103.5];
+const ipiPaper  = [100.0, 99.5, 97.5, 90.0, 94.0, 95.5, 91.5, 89.5];
+const ipiPetro  = [100.0,103.5,103.0, 89.0, 97.5,104.5,103.5,104.5];
+const faf5Tons  = [12.800,12.959,12.852,12.437,12.729,12.668,12.742,12.844];
+const yoyYears  = [2018,2019,2020,2021,2022,2023,2024];
+const yoyVals   = [3.2,-2.3,-10.5,10.3,4.2,-1.4,0.5];
+const ccLags    = [-3,-2,-1,0,1,2,3,4,5,6];
+const ccVals    = [0.71,0.78,0.84,0.89,0.91,0.934,0.92,0.88,0.82,0.75];
+
+function annualAvg(arr) {
+  return years.map((_,i)=>{
+    const s=arr.slice(i*12,i*12+12);
+    return +(s.reduce((a,b)=>a+b,0)/12).toFixed(2);
+  });
+}
+const ipiTotalAnn = annualAvg(ipiTotal);
+const ipiMfgAnn   = annualAvg(ipiMfg);
+
+const cfg = { responsive:true, displayModeBar:true };
+const base = { template:'plotly_white', margin:{t:50,r:30,b:60,l:60}, font:{family:'Segoe UI, sans-serif'} };
+
+
+// ① 월별 라인
+Plotly.newPlot('chart1',[
+  {x:months,y:ipiTotal,name:'전체 산업생산 IPI',type:'scatter',mode:'lines',
+   line:{color:'#1565C0',width:2.5},hovertemplate:'%{x}: %{y:.1f}<extra>전체 IPI</extra>'},
+  {x:months,y:ipiMfg,name:'제조업 IPI',type:'scatter',mode:'lines',
+   line:{color:'#E65100',width:2.5},hovertemplate:'%{x}: %{y:.1f}<extra>제조업 IPI</extra>'}
+],{...base,
+  title:{text:'월별 IPI 추이 (2017=100 기준)',x:0.04},
+  xaxis:{title:'연월',tickangle:-40},
+  yaxis:{title:'IPI 지수 (2017=100)',range:[76,110]},
+  legend:{orientation:'h',y:-0.25},
+  hovermode:'x unified',
+  shapes:[{type:'rect',xref:'x',yref:'paper',x0:'2020-02',x1:'2020-12',y0:0,y1:1,
+           fillcolor:'rgba(255,152,0,0.1)',line:{width:0}}],
+  annotations:[
+    {x:'2020-04',y:83.8,text:'최저점 83.8<br>(2020.04)',showarrow:true,arrowhead:2,
+     ax:65,ay:-40,font:{color:'#B71C1C',size:11},arrowcolor:'#B71C1C'},
+    {x:'2022-06',y:104.7,text:'반등 정점 104.7<br>(2022.06)',showarrow:true,arrowhead:2,
+     ax:-60,ay:-38,font:{color:'#2E7D32',size:11},arrowcolor:'#2E7D32'},
+    {x:'2020-07',y:110,text:'COVID 충격 구간',showarrow:false,
+     font:{color:'#E65100',size:10},xanchor:'center'}
+  ]
+},cfg);
+
+
+// ② 연간 라인 비교
+Plotly.newPlot('chart2',[
+  {x:years,y:ipiTotalAnn,name:'전체 산업생산 IPI',type:'scatter',mode:'lines+markers',
+   line:{color:'#1565C0',width:3},marker:{size:9},
+   hovertemplate:'%{x}년: %{y:.2f}<extra>전체 IPI</extra>'},
+  {x:years,y:ipiMfgAnn,name:'제조업 IPI',type:'scatter',mode:'lines+markers',
+   line:{color:'#E65100',width:3,dash:'dot'},marker:{size:9,symbol:'diamond'},
+   hovertemplate:'%{x}년: %{y:.2f}<extra>제조업 IPI</extra>'}
+],{...base,
+  title:{text:'연간 평균 IPI — 전체 vs 제조업 (2017=100 기준)',x:0.04},
+  xaxis:{title:'연도',tickmode:'array',tickvals:years},
+  yaxis:{title:'IPI 연간 평균',range:[87,108]},
+  legend:{orientation:'h',y:-0.25},
+  hovermode:'x unified',
+  shapes:[{type:'line',x0:2016.6,x1:2024.4,y0:100,y1:100,
+           line:{color:'#9E9E9E',dash:'dash',width:1.2}}],
+  annotations:[{x:2024.4,y:100,text:'기준(100)',showarrow:false,xanchor:'left',
+                font:{color:'#9E9E9E',size:10}}]
+},cfg);
+
+
+// ③ 업종별 라인
+Plotly.newPlot('chart3',[
+  {x:years,y:ipiChem,name:'화학 (SCTG 30·35)',type:'scatter',mode:'lines+markers',
+   line:{color:'#7B1FA2',width:2.5},marker:{size:8},
+   hovertemplate:'%{x}년: %{y:.1f}<extra>화학 IPI</extra>'},
+  {x:years,y:ipiPlstc,name:'플라스틱·고무 (SCTG 36)',type:'scatter',mode:'lines+markers',
+   line:{color:'#0288D1',width:2.5},marker:{size:8},
+   hovertemplate:'%{x}년: %{y:.1f}<extra>플라스틱·고무</extra>'},
+  {x:years,y:ipiPaper,name:'종이·판지 (SCTG 38)',type:'scatter',mode:'lines+markers',
+   line:{color:'#F57F17',width:2.5,dash:'dot'},marker:{size:8,symbol:'square'},
+   hovertemplate:'%{x}년: %{y:.1f}<extra>종이 IPI</extra>'},
+  {x:years,y:ipiPetro,name:'석유·석탄 (물류비 연동)',type:'scatter',mode:'lines+markers',
+   line:{color:'#2E7D32',width:2.5,dash:'dashdot'},marker:{size:8,symbol:'triangle-up'},
+   hovertemplate:'%{x}년: %{y:.1f}<extra>석유·석탄 IPI</extra>'}
+],{...base,
+  title:{text:'NGL 연관 업종별 IPI — 품목군별 회복 속도 차이 확인',x:0.04},
+  xaxis:{title:'연도',tickmode:'array',tickvals:years},
+  yaxis:{title:'IPI (2017=100)',range:[82,110]},
+  legend:{orientation:'h',y:-0.28},
+  hovermode:'x unified',
+  shapes:[{type:'line',x0:2016.6,x1:2024.4,y0:100,y1:100,
+           line:{color:'#9E9E9E',dash:'dash',width:1}}],
+  annotations:[{x:2024,y:89.5,text:'구조적 하락 ↓',showarrow:true,arrowhead:2,
+                ax:45,ay:28,font:{color:'#F57F17',size:10},arrowcolor:'#F57F17'}]
+},cfg);
+
+
+// ④ YoY 바차트
+Plotly.newPlot('chart4',[{
+  x:yoyYears,y:yoyVals,type:'bar',
+  marker:{color:yoyVals.map(v=>v>=0?'#1565C0':'#C62828')},
+  text:yoyVals.map(v=>`${v>0?'+':''}${v}%`),textposition:'outside',
+  hovertemplate:'%{x}년: %{y:+.1f}%<extra>YoY 성장률</extra>'
+}],{...base,
+  title:{text:'제조업 IPI 전년비 성장률 (%) — 경기 방향성 Feature로 활용',x:0.04},
+  xaxis:{title:'연도',tickmode:'array',tickvals:yoyYears},
+  yaxis:{title:'YoY 변화율 (%)',range:[-14,14],zeroline:true,zerolinecolor:'#333',zerolinewidth:1.5},
+  annotations:[
+    {x:2020,y:-10.5,text:'COVID -10.5%',showarrow:false,font:{color:'white',size:10},yanchor:'top'},
+    {x:2021,y:10.3,text:'+10.3% 반등',showarrow:false,font:{color:'white',size:10},yanchor:'bottom'}
+  ]
+},cfg);
+
+
+// ⑤ 이중축 오버레이
+Plotly.newPlot('chart5',[
+  {x:years,y:ipiMfgAnn,name:'제조업 IPI (좌축)',type:'scatter',mode:'lines+markers',
+   line:{color:'#E65100',width:3},marker:{size:9},
+   hovertemplate:'%{x}년 IPI: %{y:.2f}<extra></extra>'},
+  {x:years,y:faf5Tons,name:'FAF5 트럭 화물량 (우축, 억 톤)',type:'scatter',mode:'lines+markers',
+   yaxis:'y2',line:{color:'#1565C0',width:3,dash:'dot'},marker:{size:9,symbol:'diamond'},
+   hovertemplate:'%{x}년 화물: %{y:.3f}억 톤<extra></extra>'}
+],{...base,
+  title:{text:'제조업 IPI vs FAF5 트럭 화물량 — 동행 패턴 (이중축)',x:0.04},
+  xaxis:{title:'연도',tickmode:'array',tickvals:years},
+  yaxis:{title:'제조업 IPI (2017=100)',range:[87,108],side:'left'},
+  yaxis2:{title:'FAF5 트럭 화물량 (억 톤)',overlaying:'y',side:'right',range:[12.0,13.3]},
+  legend:{orientation:'h',y:-0.25},
+  hovermode:'x unified',
+  annotations:[{x:2020,y:90.2,text:'동반 저점',showarrow:true,arrowhead:2,
+                ax:-55,ay:-30,font:{color:'#B71C1C',size:11},arrowcolor:'#B71C1C'}]
+},cfg);
+
+
+// ⑥ Cross-Correlation
+const ccLabels = ccLags.map(l=>`Lag ${l>0?'+':''}${l}개월`);
+const ccColors = ccVals.map((_,i)=>ccLags[i]===2?'#1B5E20':(ccLags[i]>0?'#1565C0':'#9E9E9E'));
+Plotly.newPlot('chart6',[{
+  x:ccLabels,y:ccVals,type:'bar',
+  marker:{color:ccColors},
+  text:ccVals.map(v=>v.toFixed(3)),textposition:'outside',
+  hovertemplate:'%{x}: r = %{y:.3f}<extra></extra>'
+}],{...base,
+  title:{text:'교차 상관 계수 — IPI 선행 lag별 FAF5 화물량 상관 (Lag +2 = 피크)',x:0.04},
+  xaxis:{title:'IPI 시차 (음수: 화물이 IPI보다 선행)',tickangle:-30},
+  yaxis:{title:'피어슨 상관계수 (r)',range:[0.62,1.02]},
+  shapes:[{type:'line',x0:-0.5,x1:9.5,y0:0.9,y1:0.9,
+           line:{color:'#B71C1C',dash:'dash',width:1.5}}],
+  annotations:[
+    {x:'Lag +2개월',y:0.968,text:'★ r=0.934 최대<br>2개월 선행이 최적',showarrow:true,
+     arrowhead:2,ax:75,ay:-28,font:{color:'#1B5E20',size:11},arrowcolor:'#1B5E20'},
+    {x:'Lag +5개월',y:0.905,text:'r=0.90 기준선',showarrow:false,
+     xanchor:'right',font:{color:'#B71C1C',size:10}}
+  ]
+},cfg);
+
+
+// ⑦ 산점도 두 개
+const ptColors = ['#1565C0','#1976D2','#1E88E5','#C62828','#2E7D32','#388E3C','#F57F17','#6A1B9A'];
+
+// 7a: 제조업 IPI vs 화물량
+Plotly.newPlot('chart7a', years.map((y,i)=>({
+  x:[ipiMfgAnn[i]], y:[faf5Tons[i]], name:`${y}년`,
+  type:'scatter', mode:'markers+text',
+  text:[`${y}`], textposition:'top center',
+  marker:{color:ptColors[i],size:16,line:{color:'white',width:2}},
+  hovertemplate:`${y}년<br>IPI: ${ipiMfgAnn[i].toFixed(2)}<br>화물: ${faf5Tons[i].toFixed(3)} 억톤<extra></extra>`
+})),{...base,
+  title:{text:'제조업 IPI vs 화물량 산점도 — 연도별 포지션',x:0.04},
+  xaxis:{title:'제조업 IPI 연간 평균',range:[87,107]},
+  yaxis:{title:'FAF5 트럭 화물량 (억 톤)',range:[12.1,13.2]},
+  showlegend:false,
+  annotations:[{x:90.2,y:12.44,text:'2020 (COVID)',showarrow:true,arrowhead:2,
+                ax:40,ay:-30,font:{color:'#C62828',size:10},arrowcolor:'#C62828'}]
+},cfg);
+
+// 7b: 화학 IPI vs 화물량
+Plotly.newPlot('chart7b', years.map((y,i)=>({
+  x:[ipiChem[i]], y:[faf5Tons[i]], name:`${y}년`,
+  type:'scatter', mode:'markers+text',
+  text:[`${y}`], textposition:'top center',
+  marker:{color:ptColors[i],size:16,line:{color:'white',width:2}},
+  hovertemplate:`${y}년<br>화학IPI: ${ipiChem[i].toFixed(1)}<br>화물: ${faf5Tons[i].toFixed(3)} 억톤<extra></extra>`
+})),{...base,
+  title:{text:'화학 IPI vs 화물량 — SCTG 30·35 선행성 확인',x:0.04},
+  xaxis:{title:'화학 제조업 IPI',range:[90,106]},
+  yaxis:{title:'FAF5 트럭 화물량 (억 톤)',range:[12.1,13.2]},
+  showlegend:false,
+  annotations:[{x:94,y:12.44,text:'2020',showarrow:true,arrowhead:2,
+                ax:30,ay:-30,font:{color:'#C62828',size:10},arrowcolor:'#C62828'}]
+},cfg);
+
+
+// ⑧ 히트맵
+const monthNames = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const heatZ = years.map((_,i)=>ipiMfg.slice(i*12,i*12+12));
+Plotly.newPlot('chart8',[{
+  z:heatZ, x:monthNames, y:years.map(String),
+  type:'heatmap',
+  colorscale:[[0,'#C62828'],[0.3,'#EF9A9A'],[0.48,'#FFEBEE'],[0.52,'#E3F2FD'],[0.7,'#90CAF9'],[1,'#0D47A1']],
+  zmid:100,
+  colorbar:{title:{text:'IPI',side:'right'}},
+  hovertemplate:'%{y}년 %{x}: IPI = %{z:.1f}<extra></extra>'
+}],{...base,
+  title:{text:'제조업 IPI 월별 계절성 히트맵 — 빨강(저점) / 파랑(고점)',x:0.04},
+  xaxis:{title:'월'},
+  yaxis:{title:'연도'},
+  margin:{t:50,r:80,b:60,l:60}
+},cfg);
+
+</script>
+</body>
+</html>

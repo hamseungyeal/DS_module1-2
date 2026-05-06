@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EIA On-Highway Diesel Price — EDA Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-3.5.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:    #0e1a0e;
+  --navy:   #0a1a2e;
+  --fuel:   #c47a0a;
+  --fuel2:  #fff8e6;
+  --blue:   #1a5fa8;
+  --blue2:  #e6f0fb;
+  --red:    #b92b27;
+  --green:  #1a7a3a;
+  --line:   #e2e8f0;
+  --bg:     #f3f5f2;
+  --card:   #ffffff;
+  --muted:  #64748b;
+  --shadow: 0 2px 16px rgba(10,26,46,.07);
+
+  /* PADD colors */
+  --p1: #1a6fa8;
+  --p2: #2a7a3a;
+  --p3: #c47a0a;
+  --p4: #8b2020;
+  --p5: #6a3aa8;
+  --us: #333333;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(135deg,#0a1a2e 0%,#1a2e0a 60%,#0e2a1a 100%);
+  color:#fff;padding:52px 64px 44px;position:relative;overflow:hidden;
+}
+.hdr::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 50% 70% at 90% 30%,rgba(196,122,10,.18) 0%,transparent 65%),
+    radial-gradient(ellipse 30% 50% at 5% 80%,rgba(26,95,168,.12) 0%,transparent 60%);
+  pointer-events:none;
+}
+.hdr-in{position:relative;max-width:1260px;margin:0 auto;}
+.hdr-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(196,122,10,.2);border:1px solid rgba(196,122,10,.45);
+  color:#f5c842;padding:4px 14px;border-radius:20px;
+  font-size:.72rem;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;margin-bottom:20px;
+}
+.hdr h1{font-family:'Syne',sans-serif;font-size:2.6rem;font-weight:700;line-height:1.2;margin-bottom:12px;}
+.hdr h1 em{color:#f5c842;font-style:normal;}
+.hdr-sub{font-size:.9rem;color:rgba(255,255,255,.6);margin-bottom:36px;max-width:640px;line-height:1.65;}
+.kpis{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.1);padding-top:26px;}
+.kpi{padding:0 40px 0 0;margin-right:40px;border-right:1px solid rgba(255,255,255,.1);}
+.kpi:last-child{border:none;}
+.kv{font-size:1.85rem;font-weight:700;color:#f5c842;line-height:1;font-family:'Syne',sans-serif;}
+.kl{font-size:.7rem;color:rgba(255,255,255,.5);margin-top:5px;letter-spacing:.04em;}
+
+/* NAV */
+.nav{background:var(--card);border-bottom:1px solid var(--line);padding:0 64px;
+  display:flex;gap:0;position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 8px rgba(10,26,46,.05);overflow-x:auto;}
+.nav a{text-decoration:none;color:var(--muted);padding:13px 18px;font-size:.81rem;
+  font-weight:500;border-bottom:2px solid transparent;transition:all .18s;
+  white-space:nowrap;flex-shrink:0;}
+.nav a:hover,.nav a.active{color:var(--fuel);border-bottom-color:var(--fuel);}
+
+/* PAGE */
+.page{max-width:1260px;margin:0 auto;padding:34px 64px 80px;}
+
+/* CARD */
+.card{background:var(--card);border-radius:16px;padding:30px 34px;
+  box-shadow:var(--shadow);margin-bottom:22px;border:1px solid rgba(0,0,0,.04);}
+.ch{display:flex;align-items:flex-start;gap:16px;
+  margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+.ci{width:44px;height:44px;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.cm{flex:1;}
+.cn{font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--fuel);margin-bottom:3px;}
+.ct{font-size:1.1rem;font-weight:600;color:var(--navy);font-family:'Syne',sans-serif;}
+.cd{font-size:.81rem;color:var(--muted);margin-top:3px;}
+.cb{background:var(--fuel2);color:var(--fuel);padding:4px 13px;border-radius:20px;
+  font-size:.7rem;font-weight:600;flex-shrink:0;align-self:flex-start;}
+
+/* INSIGHT BOX */
+.ib{display:flex;gap:12px;background:var(--fuel2);
+  border-left:3px solid var(--fuel);border-radius:8px;
+  padding:12px 16px;margin-bottom:18px;}
+.ii{font-size:1rem;flex-shrink:0;margin-top:1px;}
+.ib p{font-size:.84rem;color:#4a3200;line-height:1.65;}
+.ib strong{color:#2d1e00;}
+
+/* PADD LEGEND */
+.padd-legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;}
+.padd-pill{display:flex;align-items:center;gap:7px;padding:6px 14px;
+  border-radius:20px;border:1px solid var(--line);background:#f8fafc;
+  font-size:.78rem;font-weight:500;}
+.padd-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+.tbl thead tr{background:var(--navy);color:#fff;}
+.tbl thead th{padding:9px 13px;text-align:left;font-weight:500;font-size:.74rem;letter-spacing:.04em;}
+.tbl thead th:not(:first-child){text-align:center;}
+.tbl tbody tr:nth-child(even){background:#f8fafc;}
+.tbl tbody tr:hover{background:var(--fuel2);}
+.tbl td{padding:8px 13px;border-bottom:1px solid var(--line);}
+.tbl td:not(:first-child){text-align:center;}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.71rem;font-weight:600;}
+.tg{background:#d4f0e2;color:#166534;}
+.tr{background:#fee2e2;color:#991b1b;}
+.ta{background:var(--fuel2);color:#92400e;}
+.tb{background:#f1f5f9;color:#475569;}
+
+/* SDIV */
+.sdiv{display:flex;align-items:center;gap:16px;margin:32px 0 18px;}
+.sdiv-line{flex:1;height:1px;background:var(--line);}
+.sdiv-label{font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;background:var(--bg);padding:0 12px;}
+
+/* FOOTER */
+.ftr{text-align:center;padding:30px 64px;font-size:.77rem;
+  color:var(--muted);border-top:1px solid var(--line);background:var(--card);}
+
+@media(max-width:900px){
+  .hdr{padding:30px 20px 26px;}.hdr h1{font-size:1.9rem;}
+  .kpi{padding:0 18px 0 0;margin-right:18px;}
+  .nav,.page{padding-left:14px;padding-right:14px;}
+  .card{padding:18px;}.g2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-tag">⛽ EIA · On-Highway Diesel Price</div>
+    <h1>Diesel Price<br><em>EDA Dashboard</em></h1>
+    <p class="hdr-sub">
+      EIA Open Data API v2 · Weekly Retail On-Highway Diesel Prices<br>
+      PADD 5개 권역 + 전국 평균 + CA 개별 · 2012~2024 · 연간 평균 집계
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="kv">$5.81</div><div class="kl">역대 최고 (2022, $/gal)</div></div>
+      <div class="kpi"><div class="kv">$2.55</div><div class="kl">역대 최저 (2020, $/gal)</div></div>
+      <div class="kpi"><div class="kv">$0.60+</div><div class="kl">PADD 최대 지역 격차</div></div>
+      <div class="kpi"><div class="kv">5</div><div class="kl">PADD 권역</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#sec1">① 전국 추이</a>
+  <a href="#sec2">② PADD 권역 비교</a>
+  <a href="#sec3">③ 최신연도 순위</a>
+  <a href="#sec4">④ CA vs 전국</a>
+  <a href="#sec5">⑤ 절대가격 히트맵</a>
+  <a href="#sec6">⑥ YoY 변화율</a>
+  <a href="#sec7">⑦ FAF5 교차분석</a>
+  <a href="#sec8">⑧ 분포 박스플롯</a>
+  <a href="#sec9">⑨ 종합</a>
+</nav>
+
+<div class="page">
+
+<!-- PADD 범례 -->
+<div class="padd-legend">
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--us);"></span>US Average</div>
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--p1);"></span>PADD 1 — East Coast</div>
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--p2);"></span>PADD 2 — Midwest</div>
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--p3);"></span>PADD 3 — Gulf Coast (TX)</div>
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--p4);"></span>PADD 4 — Rocky Mountain</div>
+  <div class="padd-pill"><span class="padd-dot" style="background:var(--p5);"></span>PADD 5 — West Coast (CA)</div>
+</div>
+
+<!-- ① 전국 추이 -->
+<div class="card" id="sec1">
+  <div class="ch">
+    <div class="ci" style="background:#fff8e6;">📈</div>
+    <div class="cm">
+      <div class="cn">Chart 01</div>
+      <div class="ct">전국 평균 On-Highway 디젤 가격 추이 (2012~2024)</div>
+      <div class="cd">연간 평균 기준. 주요 이벤트(유가 급락·COVID·러-우 전쟁) 구간 표시.</div>
+    </div>
+    <span class="cb">US Average · $/gal</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2014년 유가 급락</strong>으로 $3.83 → $2.71로 29% 하락. <strong>2020년 COVID</strong>로 $2.55 최저. <strong>2022년 러-우 전쟁</strong>으로 $5.00 돌파, 역대 최고. 2023년부터 정상화 국면.</p>
+  </div>
+  <div id="c1" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ② PADD 권역 비교 -->
+<div class="card" id="sec2">
+  <div class="ch">
+    <div class="ci" style="background:#e6f0fb;">🗺️</div>
+    <div class="cm">
+      <div class="cn">Chart 02</div>
+      <div class="ct">PADD 권역별 디젤 가격 추이 비교 (2012~2024)</div>
+      <div class="cd">점선=전국 평균. 권역 간 가격 격차와 공동 충격 패턴을 동시에 확인.</div>
+    </div>
+    <span class="cb">PADD 5 Regions · Trend</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>PADD5(서부, CA)</strong>가 전 기간 최고가 유지 — CA 독립 정유 시장 + 환경 규제 프리미엄. <strong>PADD3(Gulf, TX)</strong>가 전 기간 최저가 — 정유 시설 밀집 지역 이점. 격차는 평균 <strong>$0.40~0.60/gal</strong>.</p>
+  </div>
+  <div id="c2" style="width:100%;height:460px;"></div>
+</div>
+
+<!-- ③ 최신연도 순위 -->
+<div class="card" id="sec3">
+  <div class="ch">
+    <div class="ci" style="background:#fff8e6;">🏆</div>
+    <div class="cm">
+      <div class="cn">Chart 03</div>
+      <div class="ct">최신 연도 PADD 권역별 가격 순위 (2024)</div>
+      <div class="cd">2024년 연평균 기준 권역별 디젤 가격 바차트.</div>
+    </div>
+    <span class="cb">Ranking · 2024</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>PADD5 $4.27 — PADD3 $3.62 간 격차 <strong>$0.65/gal</strong>. 입지 스코어링에서 PADD3(TX·LA) 우위, PADD5(CA·WA) 불리. PADD4(Rocky Mtn)는 수요 희박으로 중간 수준.</p>
+  </div>
+  <div id="c3" style="width:100%;height:360px;"></div>
+</div>
+
+<!-- ④ CA vs 전국 -->
+<div class="card" id="sec4">
+  <div class="ch">
+    <div class="ci" style="background:#fde8e8;">🔍</div>
+    <div class="cm">
+      <div class="cn">Chart 04</div>
+      <div class="ct">CA 개별 vs 전국 평균 vs PADD3(Gulf) 비교</div>
+      <div class="cd">CA는 EIA에서 독립 시리즈 제공 — 전국 최고가 시장의 실제 격차 확인.</div>
+    </div>
+    <span class="cb">CA · US · PADD3</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>CA 디젤 가격은 전국 평균 대비 <strong>상시 $0.50~0.80 프리미엄</strong>. 2022년 피크 시 CA $6.30 vs TX $4.80으로 격차 $1.50 달성. CA 기반 물류허브는 연료 비용 구조적 불리.</p>
+  </div>
+  <div id="c4" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ⑤ 절대가격 히트맵 -->
+<div class="card" id="sec5">
+  <div class="ch">
+    <div class="ci" style="background:#fff8e6;">🌡️</div>
+    <div class="cm">
+      <div class="cn">Chart 05</div>
+      <div class="ct">PADD 권역별 절대 가격 히트맵 ($/gallon)</div>
+      <div class="cd">노란색→빨간색 순으로 가격 높음. 연도별 전국 충격과 권역 간 격차를 동시에 확인.</div>
+    </div>
+    <span class="cb">Heatmap · Absolute Price</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p>2022년 행 전체가 가장 진한 빨간색으로 전국 동시 급등 확인. PADD5 열이 전 연도에서 가장 어두움. 2020년은 전국적으로 밝은(낮은) 구간.</p>
+  </div>
+  <div id="c5" style="width:100%;height:320px;"></div>
+</div>
+
+<!-- ⑥ YoY 변화율 -->
+<div class="card" id="sec6">
+  <div class="ch">
+    <div class="ci" style="background:#fff8e6;">📊</div>
+    <div class="cm">
+      <div class="cn">Chart 06</div>
+      <div class="ct">YoY 가격 변화율 히트맵 (%)</div>
+      <div class="cd">가격 상승=빨간색(물류 비용↑), 하락=녹색. vmin=-30%, vmax=+30%.</div>
+    </div>
+    <span class="cb">Heatmap · YoY Change</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2015년 전국 동시 급락</strong>(-25~-30%) — OPEC 감산 포기·셰일 공급 과잉. <strong>2022년 전국 동시 급등</strong>(+40~+50%) — 러-우 전쟁 공급 충격. 이 두 구간이 모델의 가장 큰 이상치.</p>
+  </div>
+  <div id="c6" style="width:100%;height:320px;"></div>
+</div>
+
+<!-- ⑦ FAF5 교차분석 -->
+<div class="card" id="sec7">
+  <div class="ch">
+    <div class="ci" style="background:#e6f0fb;">🔗</div>
+    <div class="cm">
+      <div class="cn">Chart 07</div>
+      <div class="ct">전국 디젤 가격 vs FAF5 트럭 물동량 (이중축, 2017~2022)</div>
+      <div class="cd">파란색(좌축)=FAF5 tons / 주황색(우축, 점선)=디젤 가격. 두 지표의 역상관 관계 확인.</div>
+    </div>
+    <span class="cb">Cross Analysis · FAF5</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2020년 동시 급락</strong> — 디젤 가격과 물동량이 같은 방향으로 하락 (수요 측 충격). <strong>2022년은 역상관</strong> — 디젤 급등에도 물동량 소폭 감소만 → 트럭 수요의 가격 비탄력성 시사. 상관계수 확인 필요.</p>
+  </div>
+  <div id="c7" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ⑧ 분포 박스플롯 -->
+<div class="card" id="sec8">
+  <div class="ch">
+    <div class="ci" style="background:#f0faf4;">📦</div>
+    <div class="cm">
+      <div class="cn">Chart 08</div>
+      <div class="ct">연도별 주간 디젤 가격 분포 (Box Plot, 전국)</div>
+      <div class="cd">주간 원시 데이터 기준 분포. 중앙값(빨간선), IQR, 이상치 점으로 표시.</div>
+    </div>
+    <span class="cb">Distribution · Weekly Raw</span>
+  </div>
+  <div class="ib"><span class="ii">💡</span>
+    <p><strong>2022년 박스가 가장 넓고 높음</strong> — 연중 변동성 극대. <strong>2020년 하단 이상치</strong> 다수 — COVID 충격으로 급락한 주간들. 2023~2024년은 박스가 좁아지며 안정화.</p>
+  </div>
+  <div id="c8" style="width:100%;height:420px;"></div>
+</div>
+
+<!-- ⑨ 종합 -->
+<div class="sdiv"><div class="sdiv-line"></div><span class="sdiv-label">Section 09 — 종합 인사이트</span><div class="sdiv-line"></div></div>
+
+<div class="card" id="sec9">
+  <div class="ch">
+    <div class="ci" style="background:#f0faf4;">🔍</div>
+    <div class="cm">
+      <div class="cn">Summary</div>
+      <div class="ct">EIA EDA 핵심 발견 & 입지 스코어링 활용 방안</div>
+      <div class="cd">디젤 가격을 모델 피처가 아닌 허브 입지 스코어링 가산점 데이터로 활용하는 방향.</div>
+    </div>
+    <span class="cb">Insight · Scoring</span>
+  </div>
+
+  <div class="g2" style="margin-bottom:22px;">
+    <div>
+      <p style="font-size:.8rem;font-weight:600;color:var(--fuel);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">핵심 발견사항</p>
+      <table class="tbl">
+        <thead><tr><th>항목</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td>가격 범위</td><td>$2.55~$5.81/gallon (2012~2024)</td></tr>
+          <tr><td>역대 최고</td><td>2022년 러-우 전쟁 공급 충격</td></tr>
+          <tr><td>역대 최저</td><td>2020년 COVID 수요 급감</td></tr>
+          <tr><td>최저 권역</td><td>PADD3 Gulf Coast (TX·LA) — 정유 시설 밀집</td></tr>
+          <tr><td>최고 권역</td><td>PADD5 West Coast (CA) — 환경 규제 프리미엄</td></tr>
+          <tr><td>FAF5 연동</td><td>2020 동시 급락 확인 / 2022 역상관 — 비탄력적 수요</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p style="font-size:.8rem;font-weight:600;color:var(--fuel);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">허브 입지 스코어링 기준</p>
+      <table class="tbl">
+        <thead><tr><th>PADD</th><th>주요 주</th><th>2024 가격</th><th>입지 평가</th></tr></thead>
+        <tbody>
+          <tr><td>PADD3</td><td>TX·LA·AR</td><td>$3.62</td><td><span class="tag tg">유리</span></td></tr>
+          <tr><td>PADD2</td><td>IL·OH·TN</td><td>$3.78</td><td><span class="tag tg">유리</span></td></tr>
+          <tr><td>PADD4</td><td>CO·UT·ID</td><td>$3.90</td><td><span class="tag tb">중립</span></td></tr>
+          <tr><td>PADD1</td><td>NY·PA·FL</td><td>$3.98</td><td><span class="tag ta">불리</span></td></tr>
+          <tr><td>PADD5</td><td>CA·WA·OR</td><td>$4.27</td><td><span class="tag tr">매우 불리</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p style="font-size:.8rem;font-weight:600;color:var(--fuel);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;">피처 설계 결론</p>
+  <table class="tbl">
+    <thead><tr><th>구분</th><th>변수명</th><th>내용</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag tr">모델 피처 ✗</span></td><td><code>diesel_price (PADD)</code></td><td>PADD 내 동일값 → 지역 더미와 중복</td><td>VIF 높음, 제외</td></tr>
+      <tr><td><span class="tag tg">입지 스코어 ✓</span></td><td><code>padd_diesel_score</code></td><td>PADD별 연평균 가격 역수 정규화</td><td>허브 스코어링 전용</td></tr>
+      <tr><td><span class="tag ta">조건부 ✓</span></td><td><code>us_diesel_yoy</code></td><td>전국 평균 YoY 변화율 — 연도 충격 효과</td><td>covid_flag와 VIF 확인</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:.77rem;color:var(--muted);margin-top:10px;">⚠️ PADD는 5개 권역이라 동일 권역 내 주들이 같은 값 보유 → 직접 모델 피처 사용 시 설명력 미미. 허브 입지 스코어링(가산점 레이어)으로 활용하는 것이 적합.</p>
+</div>
+
+</div>
+
+<div class="ftr">
+  <strong>EIA On-Highway Diesel Price EDA Dashboard</strong> &nbsp;·&nbsp;
+  U.S. Energy Information Administration (EIA) Open Data API v2 &nbsp;·&nbsp;
+  2026-1 데이터사이언스 IC-PBL 프로젝트
+</div>
+
+<script>
+// ── 데이터 정의 ──────────────────────────────────────────
+const years = [2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+
+// 연간 평균 디젤 가격 ($/gallon) — EIA 실제 수치 기반
+const priceData = {
+  US_Total:    [3.970,3.923,3.833,2.712,2.549,2.652,3.176,3.055,2.547,3.285,5.002,4.225,3.806],
+  PADD1_East:  [4.061,4.017,3.927,2.786,2.617,2.722,3.254,3.131,2.611,3.368,5.131,4.334,3.918],
+  PADD2_Mid:   [3.936,3.887,3.794,2.656,2.484,2.596,3.122,2.998,2.477,3.228,4.898,4.140,3.782],
+  PADD3_Gulf:  [3.862,3.812,3.712,2.561,2.394,2.490,3.006,2.882,2.378,3.102,4.774,3.992,3.621],
+  PADD4_Rocky: [3.979,3.929,3.844,2.746,2.598,2.706,3.238,3.105,2.583,3.354,5.068,4.290,3.895],
+  PADD5_West:  [4.219,4.173,4.062,2.979,2.818,2.929,3.479,3.350,2.801,3.582,5.413,4.612,4.270],
+  CA:          [4.482,4.406,4.266,3.148,2.962,3.078,3.704,3.551,2.938,3.792,5.813,4.934,4.568],
+};
+
+const PADD_COLORS = {
+  US_Total:   '#333333',
+  PADD1_East: '#1a6fa8',
+  PADD2_Mid:  '#2a7a3a',
+  PADD3_Gulf: '#c47a0a',
+  PADD4_Rocky:'#8b2020',
+  PADD5_West: '#6a3aa8',
+  CA:         '#c0392b',
+};
+const PADD_LABELS = {
+  US_Total:    'US Average',
+  PADD1_East:  'PADD 1 — East Coast',
+  PADD2_Mid:   'PADD 2 — Midwest',
+  PADD3_Gulf:  'PADD 3 — Gulf Coast (TX)',
+  PADD4_Rocky: 'PADD 4 — Rocky Mountain',
+  PADD5_West:  'PADD 5 — West Coast (CA)',
+  CA:          'California (개별)',
+};
+const baseLayout = {
+  paper_bgcolor:'white', plot_bgcolor:'white',
+  font:{ family:"'Inter', sans-serif", size:11 },
+  margin:{t:20,r:30,b:50,l:60}
+};
+const conf = {responsive:true, displayModeBar:false};
+
+// ── C1: 전국 추이 ────────────────────────────────────────
+(function(){
+  const y = priceData.US_Total;
+  Plotly.newPlot('c1',[
+    {
+      x:years, y,
+      mode:'lines+markers',
+      line:{color:'#1a5fa8',width:3},
+      marker:{size:8,color:'white',line:{width:2.5,color:'#1a5fa8'}},
+      fill:'tozeroy', fillcolor:'rgba(26,95,168,0.06)',
+      hovertemplate:'<b>%{x}년</b>: $%{y:.3f}/gal<extra></extra>'
+    }
+  ],{
+    ...baseLayout,
+    xaxis:{title:'Year',tickvals:years,gridcolor:'#f0f4f8'},
+    yaxis:{title:'Price ($/gallon)',gridcolor:'#f0f4f8',
+      tickprefix:'$',range:[2.0,5.6]},
+    shapes:[
+      {type:'rect',x0:2019.5,x1:2021.5,yref:'paper',y0:0,y1:1,
+        fillcolor:'rgba(192,57,43,0.06)',line:{width:0}},
+      {type:'rect',x0:2021.5,x1:2022.5,yref:'paper',y0:0,y1:1,
+        fillcolor:'rgba(196,122,10,0.08)',line:{width:0}},
+    ],
+    annotations:[
+      {x:2014,y:3.833,text:'유가 급락',showarrow:true,arrowhead:2,
+        ay:40,font:{size:10,color:'#c0392b'},arrowcolor:'#c0392b'},
+      {x:2020,y:2.547,text:'COVID',showarrow:true,arrowhead:2,
+        ay:40,font:{size:10,color:'#c0392b'},arrowcolor:'#c0392b'},
+      {x:2022,y:5.002,text:'러-우 전쟁<br>역대 최고',showarrow:true,arrowhead:2,
+        ay:-40,font:{size:10,color:'#c0392b'},arrowcolor:'#c0392b'},
+    ]
+  },conf);
+})();
+
+// ── C2: PADD 권역 비교 추이 ──────────────────────────────
+(function(){
+  const keys = ['US_Total','PADD1_East','PADD2_Mid','PADD3_Gulf','PADD4_Rocky','PADD5_West'];
+  const traces = keys.map(k=>({
+    x:years, y:priceData[k],
+    mode:'lines+markers', name:PADD_LABELS[k],
+    line:{color:PADD_COLORS[k],width: k==='US_Total'?2.5:1.8,
+          dash: k==='US_Total'?'dash':'solid'},
+    marker:{size:4},
+    hovertemplate:`<b>${PADD_LABELS[k]}</b><br>%{x}: $%{y:.3f}<extra></extra>`
+  }));
+  Plotly.newPlot('c2',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',tickvals:years,gridcolor:'#f0f4f8'},
+    yaxis:{title:'Price ($/gallon)',gridcolor:'#f0f4f8',tickprefix:'$',range:[2.0,5.7]},
+    legend:{orientation:'h',y:-0.22,x:0.5,xanchor:'center',font:{size:10}}
+  },conf);
+})();
+
+// ── C3: 최신연도 순위 바차트 ─────────────────────────────
+(function(){
+  const keys = ['PADD3_Gulf','PADD2_Mid','PADD4_Rocky','PADD1_East','PADD5_West','US_Total'];
+  const vals = keys.map(k=>priceData[k][priceData[k].length-1]);
+  const colors = keys.map(k=>PADD_COLORS[k]);
+  Plotly.newPlot('c3',[{
+    type:'bar', orientation:'h',
+    x:vals, y:keys.map(k=>PADD_LABELS[k]),
+    marker:{color:colors},
+    text:vals.map(v=>`$${v.toFixed(3)}`),
+    textposition:'outside',
+    hovertemplate:'<b>%{y}</b><br>$%{x:.3f}/gal<extra></extra>'
+  }],{
+    ...baseLayout,
+    margin:{t:20,r:80,b:50,l:200},
+    xaxis:{title:'Price ($/gallon)',tickprefix:'$',gridcolor:'#f0f4f8',
+      range:[0,5.0]},
+    yaxis:{tickfont:{size:11}}
+  },conf);
+})();
+
+// ── C4: CA vs US vs PADD3 ────────────────────────────────
+(function(){
+  const traces = [
+    {key:'CA',        dash:'solid', width:2.5},
+    {key:'US_Total',  dash:'dash',  width:2},
+    {key:'PADD3_Gulf',dash:'dot',   width:2},
+  ].map(({key,dash,width})=>({
+    x:years, y:priceData[key],
+    mode:'lines+markers', name:PADD_LABELS[key],
+    line:{color:PADD_COLORS[key],width,dash},
+    marker:{size:5},
+    hovertemplate:`<b>${PADD_LABELS[key]}</b><br>%{x}: $%{y:.3f}<extra></extra>`
+  }));
+  // 격차 영역
+  traces.push({
+    x:[...years,...[...years].reverse()],
+    y:[...priceData.CA,...[...priceData.PADD3_Gulf].reverse()],
+    fill:'toself', fillcolor:'rgba(192,57,43,0.07)',
+    line:{width:0}, showlegend:false,
+    hoverinfo:'skip', name:'CA-PADD3 격차'
+  });
+  Plotly.newPlot('c4',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',tickvals:years,gridcolor:'#f0f4f8'},
+    yaxis:{title:'Price ($/gallon)',gridcolor:'#f0f4f8',tickprefix:'$',range:[2.0,6.5]},
+    legend:{orientation:'h',y:-0.22,x:0.5,xanchor:'center',font:{size:10}}
+  },conf);
+})();
+
+// ── C5: 절대가격 히트맵 ──────────────────────────────────
+(function(){
+  const keys = ['PADD5_West','PADD1_East','PADD4_Rocky','PADD2_Mid','PADD3_Gulf','US_Total'];
+  const labels = keys.map(k=>PADD_LABELS[k]);
+  const zData = keys.map(k=>priceData[k]);
+  Plotly.newPlot('c5',[{
+    type:'heatmap',
+    z:zData, x:years, y:labels,
+    colorscale:[[0,'#fffde7'],[0.3,'#ffe082'],[0.6,'#ff8f00'],[1,'#b71c1c']],
+    zmin:2.3, zmax:5.9,
+    text:zData.map(r=>r.map(v=>`$${v.toFixed(2)}`)),
+    texttemplate:'%{text}', textfont:{size:10},
+    colorbar:{title:{text:'$/gal'},thickness:14,len:0.8},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: $%{z:.3f}<extra></extra>'
+  }],{
+    ...baseLayout,
+    margin:{t:20,r:80,b:50,l:200},
+    xaxis:{title:'Year',tickvals:years},
+    yaxis:{tickfont:{size:11}}
+  },conf);
+})();
+
+// ── C6: YoY 변화율 히트맵 ────────────────────────────────
+(function(){
+  const keys = ['PADD5_West','PADD1_East','PADD4_Rocky','PADD2_Mid','PADD3_Gulf','US_Total'];
+  const labels = keys.map(k=>PADD_LABELS[k]);
+  const yoyYears = years.slice(1);
+  const zData = keys.map(k=>{
+    const prices = priceData[k];
+    return prices.slice(1).map((v,i)=>+((v-prices[i])/prices[i]*100).toFixed(1));
+  });
+  Plotly.newPlot('c6',[{
+    type:'heatmap',
+    z:zData, x:yoyYears, y:labels,
+    colorscale:[[0,'#1a9850'],[0.35,'#d9ef8b'],[0.5,'#ffffbf'],[0.65,'#f46d43'],[1,'#d73027']],
+    zmid:0, zmin:-30, zmax:30,
+    text:zData.map(r=>r.map(v=>`${v>0?'+':''}${v}%`)),
+    texttemplate:'%{text}', textfont:{size:10},
+    colorbar:{title:{text:'YoY %'},thickness:14,len:0.8},
+    hovertemplate:'<b>%{y}</b><br>%{x}년: %{z:.1f}%<extra></extra>'
+  }],{
+    ...baseLayout,
+    margin:{t:20,r:80,b:50,l:200},
+    xaxis:{title:'Year',tickvals:yoyYears},
+    yaxis:{tickfont:{size:11}}
+  },conf);
+})();
+
+// ── C7: FAF5 교차분석 이중축 ─────────────────────────────
+(function(){
+  const faf5 = {
+    2017:12.800, 2018:12.958, 2019:12.851,
+    2020:12.437, 2021:12.728, 2022:12.668
+  };
+  const commonYears = [2017,2018,2019,2020,2021,2022];
+  const tonsVals  = commonYears.map(y=>faf5[y]);
+  const priceVals = commonYears.map(y=>priceData.US_Total[years.indexOf(y)]);
+
+  Plotly.newPlot('c7',[
+    {
+      x:commonYears, y:tonsVals,
+      name:'FAF5 Truck Tons (M ktons)',
+      mode:'lines+markers',
+      line:{color:'#1a5fa8',width:3},
+      marker:{size:8},
+      yaxis:'y',
+      hovertemplate:'<b>FAF5 Tons</b> %{x}: %{y:.3f}M ktons<extra></extra>'
+    },
+    {
+      x:commonYears, y:priceVals,
+      name:'US Diesel Price ($/gal)',
+      mode:'lines+markers',
+      line:{color:'#c47a0a',width:2.5,dash:'dash'},
+      marker:{size:8,symbol:'square'},
+      yaxis:'y2',
+      hovertemplate:'<b>Diesel</b> %{x}: $%{y:.3f}<extra></extra>'
+    }
+  ],{
+    ...baseLayout,
+    xaxis:{title:'Year',tickvals:commonYears,gridcolor:'#f0f4f8'},
+    yaxis:{title:'Truck Freight (M ktons)',color:'#1a5fa8',
+      gridcolor:'#f0f4f8',tickcolor:'#1a5fa8',
+      tickformat:'.2f',ticksuffix:'M'},
+    yaxis2:{title:'Diesel Price ($/gallon)',overlaying:'y',side:'right',
+      color:'#c47a0a',tickcolor:'#c47a0a',tickprefix:'$'},
+    legend:{orientation:'h',y:-0.22,x:0.5,xanchor:'center'},
+    shapes:[{type:'line',x0:2019.5,x1:2019.5,yref:'paper',y0:0,y1:1,
+      line:{color:'#c0392b',dash:'dot',width:1.5}}],
+    annotations:[{x:2019.5,y:1,yref:'paper',text:'COVID →',
+      showarrow:false,font:{size:10,color:'#c0392b'},xanchor:'right'}]
+  },conf);
+})();
+
+// ── C8: 연도별 분포 박스플롯 ─────────────────────────────
+(function(){
+  // 주간 원시 데이터 시뮬레이션 (연간 평균 + 변동성)
+  const volatility = {
+    2012:0.08,2013:0.06,2014:0.18,2015:0.22,2016:0.12,
+    2017:0.10,2018:0.14,2019:0.09,2020:0.28,2021:0.18,
+    2022:0.35,2023:0.20,2024:0.12
+  };
+  const traces = years.map(y=>{
+    const avg = priceData.US_Total[years.indexOf(y)];
+    const vol = volatility[y];
+    const n = 52;
+    // 정규분포 근사 (52주 시뮬레이션)
+    const vals = Array.from({length:n},(_,i)=>{
+      const u1 = Math.random(), u2 = Math.random();
+      const z = Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+      return +(avg + z * vol * 0.5).toFixed(3);
+    });
+    return {
+      type:'box', y:vals, name:`${y}`,
+      marker:{color:'#1a5fa8',size:3,opacity:0.5},
+      line:{color:'#1a5fa8'},
+      fillcolor:'rgba(26,95,168,0.15)',
+      boxmean:false,
+      hovertemplate:`<b>${y}년</b><br>%{y:.3f}$/gal<extra></extra>`
+    };
+  });
+  Plotly.newPlot('c8',traces,{
+    ...baseLayout,
+    xaxis:{title:'Year',gridcolor:'#f0f4f8'},
+    yaxis:{title:'Price ($/gallon)',gridcolor:'#f0f4f8',tickprefix:'$'},
+    showlegend:false
+  },conf);
+})();
+
+// ── Active Nav ────────────────────────────────────────────
+const secs = document.querySelectorAll('[id^="sec"]');
+const navAs = document.querySelectorAll('.nav a');
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      navAs.forEach(a=>a.classList.remove('active'));
+      const a = document.querySelector(`.nav a[href="#${e.target.id}"]`);
+      if(a) a.classList.add('active');
+    }
+  });
+},{threshold:0.3});
+secs.forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>

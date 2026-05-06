@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGL Freight Intelligence — 데이터 시각화</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f7f4;color:#1a1a1a;}
+.page{max-width:1100px;margin:0 auto;padding:48px 32px;}
+.top-header{border-bottom:1px solid #e5e3dd;padding-bottom:24px;margin-bottom:16px;}
+.top-header h1{font-size:24px;font-weight:600;letter-spacing:-0.5px;}
+.top-header p{font-size:13px;color:#888;margin-top:6px;}
+.tabs{display:flex;gap:4px;margin-bottom:32px;border-bottom:1px solid #e5e3dd;}
+.tab{font-size:13px;padding:10px 18px;border-radius:8px 8px 0 0;cursor:pointer;color:#888;border:1px solid transparent;border-bottom:none;margin-bottom:-1px;}
+.tab.active{background:#fff;color:#1a1a1a;font-weight:500;border-color:#e5e3dd;border-bottom-color:#fff;}
+.tab:hover:not(.active){color:#555;background:#f0eeea;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px;}
+.kpi{background:#fff;border:1px solid #e5e3dd;border-radius:12px;padding:18px;}
+.kpi-label{font-size:12px;color:#888;margin-bottom:6px;}
+.kpi-val{font-size:24px;font-weight:600;letter-spacing:-0.5px;}
+.kpi-sub{font-size:12px;margin-top:4px;}
+.green{color:#1D9E75;}.red{color:#D85A30;}.muted{color:#aaa;}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-box{background:#fff;border:1px solid #e5e3dd;border-radius:12px;padding:20px;}
+.chart-box-full{background:#fff;border:1px solid #e5e3dd;border-radius:12px;padding:20px;margin-bottom:24px;}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:4px;}
+.chart-sub{font-size:12px;color:#aaa;margin-bottom:16px;}
+.insight-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+.insight-card{border-radius:12px;padding:16px;border:1px solid;}
+.ic-blue{background:#EBF4FD;border-color:#b8d8f5;}
+.ic-green{background:#EDF8E5;border-color:#b0db88;}
+.ic-amber{background:#FDF5E6;border-color:#f5d48a;}
+.ic-coral{background:#FDF0EB;border-color:#f5c0a0;}
+.ic-teal{background:#E8F8F2;border-color:#8ee0bc;}
+.ic-purple{background:#F0EFFE;border-color:#c8c2f5;}
+.i-tag{font-size:11px;font-weight:600;margin-bottom:6px;}
+.tag-blue{color:#185FA5;}.tag-green{color:#3B6D11;}.tag-amber{color:#854F0B;}
+.tag-coral{color:#993C1D;}.tag-teal{color:#0a5c36;}.tag-purple{color:#534AB7;}
+.i-title{font-size:13px;font-weight:600;margin-bottom:5px;}
+.i-desc{font-size:12px;color:#666;line-height:1.6;}
+.footer{text-align:center;font-size:12px;color:#bbb;padding-top:32px;border-top:1px solid #e5e3dd;margin-top:48px;}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-header">
+    <h1>NGL Freight Intelligence — 데이터 시각화</h1>
+    <p>Census e-commerce · BEA GDP · Census 인구 · 2017–2024 · CS 학부 프로젝트</p>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('ecom',this)">① e-commerce 침투율</div>
+    <div class="tab" onclick="showTab('gdp',this)">② BEA GDP by State</div>
+    <div class="tab" onclick="showTab('pop',this)">③ Census 인구 트렌드</div>
+    <div class="tab" onclick="showTab('insight',this)">④ NGL 종합 인사이트</div>
+  </div>
+
+  <!-- ① e-commerce -->
+  <div id="tab-ecom" class="tab-content active">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">2024 침투율</div><div class="kpi-val" style="color:#185FA5;">16.1%</div><div class="kpi-sub green">▲ 2017 대비 +7.3%p</div></div>
+      <div class="kpi"><div class="kpi-label">2024 판매액</div><div class="kpi-val" style="color:#1D9E75;">$291.9B</div><div class="kpi-sub green">▲ 2017 대비 +169%</div></div>
+      <div class="kpi"><div class="kpi-label">COVID 충격 (2020 Q2)</div><div class="kpi-val" style="color:#D85A30;">16.3%</div><div class="kpi-sub red">▲ 전분기 +4.4%p 급등</div></div>
+      <div class="kpi"><div class="kpi-label">COVID 이후 안정화</div><div class="kpi-val" style="color:#534AB7;">14~16%</div><div class="kpi-sub muted">2021~2024 구간 유지</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <div class="chart-title">연간 e-commerce 침투율 (%)</div>
+        <div class="chart-sub">Census Bureau via FRED · ECOMPCTSA · 계절조정 · 2017–2024</div>
+        <div style="position:relative;height:230px;"><canvas id="ecomPctChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">연간 e-commerce 판매액 (십억달러)</div>
+        <div class="chart-sub">Census Bureau via FRED · ECOMSA · 계절조정 · 2017–2024</div>
+        <div style="position:relative;height:230px;"><canvas id="ecomSalesChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-box-full">
+      <div class="chart-title">분기별 e-commerce 침투율 (2017 Q1 ~ 2024 Q4)</div>
+      <div class="chart-sub">주황색 = COVID 충격 구간 (2020 Q1~Q4) · 최고점 2020 Q2: 16.3%</div>
+      <div style="position:relative;height:240px;"><canvas id="ecomQtrChart"></canvas></div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-card ic-blue"><div class="i-tag tag-blue">데이터 소스</div><div class="i-title">FRED = Census 동일 데이터</div><div class="i-desc">Census Bureau 원본을 FRED가 CSV로 배포. 연도별 PDF 8개 대신 CSV 1개로 수집 효율화.</div></div>
+      <div class="insight-card ic-coral"><div class="i-tag tag-coral">COVID 더미 변수</div><div class="i-title">2020 Q2 16.3% 급등</div><div class="i-desc">ML 모델 이상치 학습 방지 위해 2020.03~12 더미 변수 필요. IPI도 동일 구간 급락.</div></div>
+      <div class="insight-card ic-purple"><div class="i-tag tag-purple">ML Feature</div><div class="i-title">e-com 비중 × SCTG 가중치</div><div class="i-desc">SCTG 40~43 소비재 → e-com 가중치 높음. SCTG 30~39 화학 → IPI가 더 중요.</div></div>
+    </div>
+  </div>
+
+  <!-- ② GDP -->
+  <div id="tab-gdp" class="tab-content">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">GDP 1위 (2024)</div><div class="kpi-val" style="color:#185FA5;">CA</div><div class="kpi-sub muted">$2,501.8B</div></div>
+      <div class="kpi"><div class="kpi-label">GDP 2위 (2024)</div><div class="kpi-val" style="color:#EF9F27;">TX</div><div class="kpi-sub muted">$2,004.8B</div></div>
+      <div class="kpi"><div class="kpi-label">GDP 3위 (2024)</div><div class="kpi-val" style="color:#9F77DD;">NY</div><div class="kpi-sub muted">$1,455.6B</div></div>
+      <div class="kpi"><div class="kpi-label">선택 근거</div><div class="kpi-val" style="font-size:15px;color:#888;">SAGDP3</div><div class="kpi-sub muted">절대값 · SAGDP4(%) 제외</div></div>
+    </div>
+    <div class="chart-box-full">
+      <div class="chart-title">주별 GDP Top 15 (2024, 십억달러)</div>
+      <div class="chart-sub">BEA SAGDP3 · All industry total · 명목 GDP · 상위 3개 주 강조</div>
+      <div style="position:relative;height:300px;"><canvas id="gdpBarChart"></canvas></div>
+    </div>
+    <div class="chart-box-full">
+      <div class="chart-title">주요 5개 주 GDP 성장 추이 (2017–2024, 십억달러)</div>
+      <div class="chart-sub">CA · TX · NY · FL · GA · 연도별 비교</div>
+      <div style="position:relative;height:260px;"><canvas id="gdpTrendChart"></canvas></div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-card ic-amber"><div class="i-tag tag-amber">SAGDP3 선택 이유</div><div class="i-title">절대값 필요</div><div class="i-desc">SAGDP4는 비중(%)만 제공. 중력 모델 GDP_orig × GDP_dest 계산에 절대값 필수.</div></div>
+      <div class="insight-card ic-teal"><div class="i-tag tag-teal">중력 모델</div><div class="i-title">GDP_orig × GDP_dest</div><div class="i-desc">CA·TX·NY·FL 상위 4개 주가 허브 후보. 경제 규모 클수록 화물 수요 높음.</div></div>
+      <div class="insight-card ic-green"><div class="i-tag tag-green">선벨트 주목</div><div class="i-title">TX · FL · GA 급성장</div><div class="i-desc">Texas $2,004B · Florida $1,212B · Georgia $490B. 인구 증가와 GDP 성장 동시 진행.</div></div>
+    </div>
+  </div>
+
+  <!-- ③ 인구 -->
+  <div id="tab-pop" class="tab-content">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">인구 증가율 1위 (2024)</div><div class="kpi-val" style="color:#D85A30;">FL</div><div class="kpi-sub green">+2.04% YoY</div></div>
+      <div class="kpi"><div class="kpi-label">인구 증가율 2위 (2024)</div><div class="kpi-val" style="color:#EF9F27;">TX</div><div class="kpi-sub green">+1.83% YoY</div></div>
+      <div class="kpi"><div class="kpi-label">인구 절대량 1위</div><div class="kpi-val" style="color:#185FA5;">CA</div><div class="kpi-sub muted">39.4M명</div></div>
+      <div class="kpi"><div class="kpi-label">선벨트 평균 증가율</div><div class="kpi-val" style="color:#1D9E75;">1.5%</div><div class="kpi-sub green">전국 평균 0.9% 대비 +0.6%p</div></div>
+    </div>
+    <div class="chart-box-full">
+      <div class="chart-title">선벨트 주별 인구 증가율 (2024 YoY, %)</div>
+      <div class="chart-sub">Census Bureau · 진한 색일수록 증가율 높음 · 전국 평균 0.9% 기준선</div>
+      <div style="position:relative;height:270px;"><canvas id="popGrowthChart"></canvas></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <div class="chart-title">TX · FL · GA 인구 추이 (2017–2024)</div>
+        <div class="chart-sub">선벨트 핵심 3개 주 · 단위: 백만명</div>
+        <div style="position:relative;height:230px;"><canvas id="popTrendChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">2024 인구 Top 10 주</div>
+        <div class="chart-sub">Census Bureau · 단위: 백만명</div>
+        <div style="position:relative;height:230px;"><canvas id="popTop10Chart"></canvas></div>
+      </div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-card ic-coral"><div class="i-tag tag-coral">선벨트 트렌드</div><div class="i-title">FL · TX 인구 급증</div><div class="i-desc">Florida +2.04%, Texas +1.83%. 인구 유입 + GDP 성장 동시 진행 중.</div></div>
+      <div class="insight-card ic-blue"><div class="i-tag tag-blue">ML Feature</div><div class="i-title">pop_growth_dest</div><div class="i-desc">목적지 인구 증가율 높을수록 소비 수요 증가 → 트럭 화물량 증가 예측에 활용.</div></div>
+      <div class="insight-card ic-green"><div class="i-tag tag-green">허브 입지 근거</div><div class="i-title">인구 + GDP 교차 분석</div><div class="i-desc">TX · FL · GA는 인구 증가율 + GDP 성장 + 트럭 화물량 모두 상위권.</div></div>
+    </div>
+  </div>
+
+  <!-- ④ 인사이트 -->
+  <div id="tab-insight" class="tab-content">
+    <div class="chart-box-full">
+      <div class="chart-title">허브 후보 주 종합 점수 (GDP + 인구증가 + e-com)</div>
+      <div class="chart-sub">3개 지표 정규화 후 합산 · 높을수록 NGL 허브 적합</div>
+      <div style="position:relative;height:300px;"><canvas id="scoreChart"></canvas></div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-card ic-coral"><div class="i-tag tag-coral" style="font-size:13px;">★ 1순위 후보</div><div class="i-title" style="font-size:15px;">Texas (TX)</div><div class="i-desc">GDP $2,004B · 인구 +1.83%<br>Dallas / Houston 인터모달 거점<br>트럭 화물량 전국 2위</div></div>
+      <div class="insight-card ic-teal"><div class="i-tag tag-teal" style="font-size:13px;">★ 2순위 후보</div><div class="i-title" style="font-size:15px;">Florida (FL)</div><div class="i-desc">GDP $1,212B · 인구 +2.04% 전국 1위<br>Savannah 포트 근접<br>동남부 물류 거점</div></div>
+      <div class="insight-card ic-blue"><div class="i-tag tag-blue" style="font-size:13px;">★ 3순위 후보</div><div class="i-title" style="font-size:15px;">Georgia (GA)</div><div class="i-desc">GDP $490B · 인구 +1.05%<br>Savannah 포트 직결<br>남미발 수입 화물 내륙 배송 핵심</div></div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-card ic-amber"><div class="i-tag tag-amber">데이터 수집 현황</div><div class="i-title">5개 완료 / 6개 목표</div><div class="i-desc">✅ FAF5 · ✅ e-com · ✅ BEA GDP<br>✅ IPI · ✅ 인구<br>⬜ OSM → FAF5 dist_band로 대체</div></div>
+      <div class="insight-card ic-purple"><div class="i-tag tag-purple">다음 단계</div><div class="i-title">ML 모델 학습</div><div class="i-desc">XGBoost + LightGBM<br>Train: 2017~2021 · Val: 2022~2023<br>Test: 2024 · Target: tons_2030</div></div>
+      <div class="insight-card ic-green"><div class="i-tag tag-green">최종 산출물</div><div class="i-title">P-median 최적 허브</div><div class="i-desc">시나리오 3가지 (기준·성장·보수)<br>지도 위 허브 후보 + 커버리지<br>신규 야드 위치 최종 제안</div></div>
+    </div>
+  </div>
+
+  <div class="footer">NGL Freight Intelligence · 데이터 시각화 · Census e-com + BEA GDP + Census 인구 · 2025</div>
+</div>
+
+<script>
+function showTab(name,el){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+const gc='rgba(0,0,0,0.05)',tc='#aaa';
+
+new Chart(document.getElementById('ecomPctChart'),{type:'line',data:{labels:[2017,2018,2019,2020,2021,2022,2023,2024],datasets:[{data:[8.78,9.65,10.58,14.52,14.65,14.42,15.30,16.10],borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#378ADD',fill:true,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'%'},min:6,max:18}}}});
+
+new Chart(document.getElementById('ecomSalesChart'),{type:'line',data:{labels:[2017,2018,2019,2020,2021,2022,2023,2024],datasets:[{data:[108.5,124.4,140.0,198.6,234.0,249.1,271.2,291.9],borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#1D9E75',fill:true,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>'$'+v+'B'},min:80}}}});
+
+const qL=['17Q1','17Q2','17Q3','17Q4','18Q1','18Q2','18Q3','18Q4','19Q1','19Q2','19Q3','19Q4','20Q1','20Q2','20Q3','20Q4','21Q1','21Q2','21Q3','21Q4','22Q1','22Q2','22Q3','22Q4','23Q1','23Q2','23Q3','23Q4','24Q1','24Q2','24Q3','24Q4'];
+const qD=[8.4,8.7,8.9,9.1,9.4,9.6,9.7,9.9,10.0,10.3,10.8,11.2,11.9,16.3,14.9,15.0,14.9,14.6,14.5,14.6,14.4,14.2,14.5,14.6,15.0,15.3,15.4,15.5,15.9,16.1,16.2,16.2];
+new Chart(document.getElementById('ecomQtrChart'),{type:'bar',data:{labels:qL,datasets:[{data:qD,backgroundColor:qD.map((_,i)=>(i>=12&&i<=15)?'rgba(216,90,48,0.8)':'rgba(55,138,221,0.6)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:9},maxRotation:45}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'%'},min:6}}}});
+
+new Chart(document.getElementById('gdpBarChart'),{type:'bar',data:{labels:['California','Texas','New York','Florida','Illinois','New Jersey','Pennsylvania','Washington','Ohio','Georgia','Virginia','N.Carolina','Michigan','Massachusetts','Tennessee'],datasets:[{data:[2501.8,2004.8,1455.6,1212.4,865.8,711.9,627.1,617.5,571.8,490.4,453.9,427.2,427.0,371.8,360.8],backgroundColor:['#378ADD','#378ADD','#378ADD','#85B7EB','#85B7EB','#85B7EB','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>'$'+v+'B'}}}}});
+
+new Chart(document.getElementById('gdpTrendChart'),{type:'line',data:{labels:[2017,2018,2019,2020,2021,2022,2023,2024],datasets:[{label:'California',data:[1661,1812,1938,1801,2100,2370,2433,2501],borderColor:'#378ADD',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'Texas',data:[1601,1721,1800,1734,1903,2055,2026,2004],borderColor:'#EF9F27',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'New York',data:[1376,1476,1553,1452,1576,1693,1712,1455],borderColor:'#9F77DD',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'Florida',data:[819,901,972,921,1077,1218,1176,1212],borderColor:'#1D9E75',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'Georgia',data:[370,402,430,410,465,515,498,490],borderColor:'#D85A30',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:12,font:{size:11},color:'#555'}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>'$'+v+'B'}}}}});
+
+new Chart(document.getElementById('popGrowthChart'),{type:'bar',data:{labels:['Florida','Texas','Utah','S.Carolina','Nevada','N.Carolina','Arizona','Tennessee','Georgia','Colorado'],datasets:[{data:[2.04,1.83,1.75,1.69,1.65,1.51,1.46,1.11,1.05,0.95],backgroundColor:[2.04,1.83,1.75,1.69,1.65,1.51,1.46,1.11,1.05,0.95].map(v=>v>=1.8?'#D85A30':v>=1.5?'#EF9F27':'#FAC775'),borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'%'},min:0,max:2.5}}}});
+
+new Chart(document.getElementById('popTrendChart'),{type:'line',data:{labels:[2017,2018,2019,2020,2021,2022,2023,2024],datasets:[{label:'Texas',data:[28.3,28.7,29.0,29.1,29.5,30.0,30.7,31.3],borderColor:'#EF9F27',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'Florida',data:[20.7,21.1,21.4,21.6,22.0,22.6,23.0,23.4],borderColor:'#D85A30',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false},{label:'Georgia',data:[10.4,10.5,10.6,10.7,10.9,11.0,11.1,11.2],borderColor:'#1D9E75',borderWidth:2.5,pointRadius:4,tension:0.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:12,font:{size:11},color:'#555'}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'M'}}}}});
+
+new Chart(document.getElementById('popTop10Chart'),{type:'bar',data:{labels:['CA','TX','FL','NY','PA','IL','OH','GA','NC','MI'],datasets:[{data:[39.4,31.3,23.4,19.9,13.1,12.7,11.9,11.2,11.0,10.1],backgroundColor:['#B5D4F4','#EF9F27','#D85A30','#B5D4F4','#B5D4F4','#B5D4F4','#B5D4F4','#1D9E75','#B5D4F4','#B5D4F4'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'M'}}}}});
+
+new Chart(document.getElementById('scoreChart'),{type:'bar',data:{labels:['Texas','Florida','Georgia','California','N.Carolina','Arizona','Tennessee','Illinois','Ohio','Washington'],datasets:[{label:'GDP 점수',data:[95,72,45,100,38,32,28,60,42,48],backgroundColor:'rgba(55,138,221,0.75)',borderRadius:3},{label:'인구증가 점수',data:[85,100,52,28,73,71,54,25,24,45],backgroundColor:'rgba(239,159,39,0.75)',borderRadius:3},{label:'e-com 점수',data:[80,75,60,95,55,50,45,70,55,65],backgroundColor:'rgba(29,158,117,0.75)',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:12,font:{size:11},color:'#555'}}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11}}}}}});
+</script>
+</body>
+</html>
