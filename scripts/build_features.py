@@ -211,7 +211,17 @@ print(f"  ecom_share 커버율: {od['ecom_share_pct'].notna().mean():.1%}")
 
 
 # ---------------------------------------------------------------------------
-# 7. 파생 피처
+# 7. 도로 거리 조인
+# ---------------------------------------------------------------------------
+print("거리 행렬 조인 ...")
+dist = pd.read_parquet(PROC / "distance_matrix.parquet")
+od = od.merge(dist, on=["dms_orig", "dms_dest"], how="left")
+od["dist_km"] = od["dist_km"].fillna(od["dist_km"].median())
+print(f"  dist_km 커버율: {od['dist_km'].notna().mean():.1%}")
+
+
+# ---------------------------------------------------------------------------
+# 8. 파생 피처
 # ---------------------------------------------------------------------------
 print("파생 피처 계산 ...")
 
@@ -247,7 +257,7 @@ od["division_dest"] = od["state_dest"].map(state_to_division)
 
 
 # ---------------------------------------------------------------------------
-# 8. 데이터셋 분리 플래그 & 저장
+# 9. 데이터셋 분리 플래그 & 저장
 # ---------------------------------------------------------------------------
 def split_label(year):
     if year in TRAIN_YEARS:    return "train"
@@ -265,12 +275,13 @@ feature_cols = [
     "pop_orig","pop_dest","pop_growth_dest",
     "ipi_annual","ipi_growth",
     "ecom_share_pct","ecom_sctg_score",
+    "dist_km",
 ]
 od_feat = od[feature_cols].copy()
 od_feat.to_parquet(PROC / "features.parquet", index=False)
 
 # ---------------------------------------------------------------------------
-# 9. 요약
+# 10. 요약
 # ---------------------------------------------------------------------------
 print(f"\n=== 완성 데이터셋 ===")
 print(f"행 수       : {len(od_feat):,}")

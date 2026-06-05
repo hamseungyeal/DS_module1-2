@@ -14,6 +14,7 @@
   uv run scripts/train_module1_v5.py
 """
 
+import joblib
 import warnings
 from pathlib import Path
 
@@ -344,6 +345,15 @@ print(f"    앙상블 val  WMAPE={tier_wmape:.2f}%  log-RMSE={tier_lrmse:.4f}  "
 for src, tgt in [(tr, train), (va, val), (te, test)]:
     tgt.loc[src.index, "pred_tons"] = src["pred_tons"].values
 
+# active 모델 저장
+MODELS = Path("data/models")
+MODELS.mkdir(parents=True, exist_ok=True)
+joblib.dump(xgb_final,  MODELS / "active_xgb.joblib")
+joblib.dump(lgb_final,  MODELS / "active_lgb.joblib")
+joblib.dump(grav,       MODELS / "active_gravity.joblib")
+od_avg.to_parquet(MODELS / "flow_tier_keys.parquet", index=False)
+print(f"    모델 저장: active_xgb / active_lgb / active_gravity")
+
 print("    SHAP 계산 중 ...")
 explainer = shap.TreeExplainer(xgb_final)
 sv = explainer.shap_values(X_va)
@@ -425,6 +435,11 @@ print(f"    앙상블 val  WMAPE={tier_wmape:.2f}%  log-RMSE={tier_lrmse:.4f}  "
 for src, tgt in [(tr, train), (va, val), (te, test)]:
     tgt.loc[src.index, "pred_tons"] = src["pred_tons"].values
 
+# sparse 모델 저장
+joblib.dump(xgb_final, MODELS / "sparse_xgb.joblib")
+joblib.dump(lgb_final, MODELS / "sparse_lgb.joblib")
+print(f"    모델 저장: sparse_xgb / sparse_lgb")
+
 
 # ---------------------------------------------------------------------------
 # 6. 최종 성능
@@ -470,4 +485,6 @@ keep = ["dms_orig","dms_dest","sctg2","year","split",
 preds = pd.concat([train[keep], val[keep], test[keep]])
 preds.to_parquet(PROC / "predictions_v5.parquet", index=False)
 print(f"\n저장: {PROC / 'predictions_v5.parquet'}")
+
+print(f"\n모델 저장 완료: {MODELS}")
 print("완료.")

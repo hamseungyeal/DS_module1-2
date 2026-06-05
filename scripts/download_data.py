@@ -133,19 +133,19 @@ def get_bea_gdp():
 
     out = RAW / "bea_gdp"
     out.mkdir(parents=True, exist_ok=True)
-    dest = out / "sagdp2n_state_gdp.json"
+    dest = out / "sagdp9_state_realgdp.json"
     if dest.exists():
         print(f"  skip  {dest.name}")
         return
 
-    print("  GET   BEA SAGDP2N (주별 실질 GDP, All industries)")
+    print("  GET   BEA SAGDP9 (주별 실질 GDP, All industries)")
     r = requests.get(
         "https://apps.bea.gov/api/data",
         params={
             "UserID": api_key,
             "method": "GetData",
             "datasetname": "Regional",
-            "TableName": "SAGDP2N",
+            "TableName": "SAGDP9",
             "LineCode": "1",
             "GeoFips": "STATE",
             "Year": "ALL",
